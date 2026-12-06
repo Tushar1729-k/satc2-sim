@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package satc2;
+
+option go_package = "satc2-sim/proto";
+
+import "google/protobuf/timestamp.proto";
+
+// --- Telemetry ---
+
+message Battery {
+  float charge_percent = 1;
+  double voltage = 2;
+  double current_amps = 3;
+}
+
+message Temperature {
+  float solar_panel_celsius = 1;
+  float battery_celsius = 2;
+  float cpu_celsius = 3;
+}
+
+message ThreeDCoordinate {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+message SystemStats {
+  float cpu_usage_percent = 1;
+  float mem_usage_percent = 2;
+  int64 uptime_seconds = 3;
+}
+
+message TelemetryReport {
+  string satellite_id = 1;
+  Battery battery = 2;
+  Temperature temperature = 3;
+  ThreeDCoordinate pointing = 4;
+  ThreeDCoordinate orbit_position = 5;
+  SystemStats system = 6;
+  google.protobuf.Timestamp timestamp = 7;
+}
+
+// --- Commands ---
+
+message CaptureImageCommand {
+  string camera_id = 1;
+  int32 resolution_x = 2;
+  int32 resolution_y = 3;
+}
+
+message SetPowerModeCommand {
+  enum PowerMode {
+    NORMAL = 0;
+    LOW_POWER = 1;
+    SAFE = 2;
+  }
+  PowerMode mode = 1;
+}
+
+message AdjustTrajectoryCommand {
+  ThreeDCoordinate delta = 1;
+}
+
+message Command {
+  string command_id = 1;
+  string satellite_id = 2;
+  oneof payload {
+    CaptureImageCommand capture_image = 3;
+    SetPowerModeCommand set_power_mode = 4;
+    AdjustTrajectoryCommand adjust_trajectory = 5;
+  }
+}
+
+message CommandResponse {
+  string command_id = 1;
+  bool success = 2;
+  string error_message = 3;
+}
+
+// --- Service ---
+
+message TelemetryRequest {
+  string satellite_id = 1;
+}
+
+service SatC2Service {
+  rpc StreamTelemetry(TelemetryRequest) returns (stream TelemetryReport);
+  rpc SendCommand(Command) returns (CommandResponse);
+}
