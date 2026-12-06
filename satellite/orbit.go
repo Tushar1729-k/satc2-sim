@@ -180,14 +180,17 @@ func (op *OrbitPropagator) InEclipse(eci ECIPosition) bool {
 // ApplyDeltaV modifies orbital elements to simulate a maneuver.
 // dx/dy/dz are velocity deltas in km/s (simplified: we adjust semi-major axis).
 func (op *OrbitPropagator) ApplyDeltaV(dxKms, dyKms, dzKms float64) {
-	// Simplified: change altitude proportional to delta-v magnitude
 	dvMag := math.Sqrt(dxKms*dxKms+dyKms*dyKms+dzKms*dzKms) * 1000 // m/s
-	// Vis-viva: v = sqrt(mu * (2/r - 1/a))
-	// A prograde burn increases semi-major axis
-	currentV := math.Sqrt(earthMu / op.Elements.SemiMajorAxis) // circular orbit speed
+	r := op.Elements.SemiMajorAxis // current radius (circular orbit)
+	currentV := math.Sqrt(earthMu / r)
 	newV := currentV + dvMag
-	newA := earthMu / (newV * newV) // simplified from vis-viva for circular orbit
-	// v^2 = mu/a → a = mu/v^2
+	// Vis-viva: v^2 = mu*(2/r - 1/a) → a = 1 / (2/r - v^2/mu)
+	newA := 1.0 / (2.0/r - (newV*newV)/earthMu)
+	// Floor: don't allow orbit below 150km altitude
+	minA := earthRadius + 150000
+	if newA < minA {
+		newA = minA
+	}
 	op.Elements.SemiMajorAxis = newA
 	op.Period = 2 * math.Pi * math.Sqrt(newA*newA*newA/earthMu)
 	op.MeanMotion = 2 * math.Pi / op.Period
