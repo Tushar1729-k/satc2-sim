@@ -22,53 +22,53 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type SetPowerModeCommand_PowerMode int32
+type PowerMode int32
 
 const (
-	SetPowerModeCommand_NORMAL    SetPowerModeCommand_PowerMode = 0
-	SetPowerModeCommand_LOW_POWER SetPowerModeCommand_PowerMode = 1
-	SetPowerModeCommand_SAFE      SetPowerModeCommand_PowerMode = 2
+	PowerMode_POWER_NORMAL    PowerMode = 0
+	PowerMode_POWER_LOW_POWER PowerMode = 1
+	PowerMode_POWER_SAFE      PowerMode = 2
 )
 
-// Enum value maps for SetPowerModeCommand_PowerMode.
+// Enum value maps for PowerMode.
 var (
-	SetPowerModeCommand_PowerMode_name = map[int32]string{
-		0: "NORMAL",
-		1: "LOW_POWER",
-		2: "SAFE",
+	PowerMode_name = map[int32]string{
+		0: "POWER_NORMAL",
+		1: "POWER_LOW_POWER",
+		2: "POWER_SAFE",
 	}
-	SetPowerModeCommand_PowerMode_value = map[string]int32{
-		"NORMAL":    0,
-		"LOW_POWER": 1,
-		"SAFE":      2,
+	PowerMode_value = map[string]int32{
+		"POWER_NORMAL":    0,
+		"POWER_LOW_POWER": 1,
+		"POWER_SAFE":      2,
 	}
 )
 
-func (x SetPowerModeCommand_PowerMode) Enum() *SetPowerModeCommand_PowerMode {
-	p := new(SetPowerModeCommand_PowerMode)
+func (x PowerMode) Enum() *PowerMode {
+	p := new(PowerMode)
 	*p = x
 	return p
 }
 
-func (x SetPowerModeCommand_PowerMode) String() string {
+func (x PowerMode) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (SetPowerModeCommand_PowerMode) Descriptor() protoreflect.EnumDescriptor {
+func (PowerMode) Descriptor() protoreflect.EnumDescriptor {
 	return file_proto_satc2_proto_enumTypes[0].Descriptor()
 }
 
-func (SetPowerModeCommand_PowerMode) Type() protoreflect.EnumType {
+func (PowerMode) Type() protoreflect.EnumType {
 	return &file_proto_satc2_proto_enumTypes[0]
 }
 
-func (x SetPowerModeCommand_PowerMode) Number() protoreflect.EnumNumber {
+func (x PowerMode) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use SetPowerModeCommand_PowerMode.Descriptor instead.
-func (SetPowerModeCommand_PowerMode) EnumDescriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{6, 0}
+// Deprecated: Use PowerMode.Descriptor instead.
+func (PowerMode) EnumDescriptor() ([]byte, []int) {
+	return file_proto_satc2_proto_rawDescGZIP(), []int{0}
 }
 
 type Battery struct {
@@ -251,6 +251,118 @@ func (x *ThreeDCoordinate) GetZ() float64 {
 	return 0
 }
 
+type GeoPosition struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LatitudeDeg   float64                `protobuf:"fixed64,1,opt,name=latitude_deg,json=latitudeDeg,proto3" json:"latitude_deg,omitempty"`
+	LongitudeDeg  float64                `protobuf:"fixed64,2,opt,name=longitude_deg,json=longitudeDeg,proto3" json:"longitude_deg,omitempty"`
+	AltitudeKm    float64                `protobuf:"fixed64,3,opt,name=altitude_km,json=altitudeKm,proto3" json:"altitude_km,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GeoPosition) Reset() {
+	*x = GeoPosition{}
+	mi := &file_proto_satc2_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GeoPosition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GeoPosition) ProtoMessage() {}
+
+func (x *GeoPosition) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_satc2_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GeoPosition.ProtoReflect.Descriptor instead.
+func (*GeoPosition) Descriptor() ([]byte, []int) {
+	return file_proto_satc2_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GeoPosition) GetLatitudeDeg() float64 {
+	if x != nil {
+		return x.LatitudeDeg
+	}
+	return 0
+}
+
+func (x *GeoPosition) GetLongitudeDeg() float64 {
+	if x != nil {
+		return x.LongitudeDeg
+	}
+	return 0
+}
+
+func (x *GeoPosition) GetAltitudeKm() float64 {
+	if x != nil {
+		return x.AltitudeKm
+	}
+	return 0
+}
+
+type PayloadStatus struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ImageBufferUsed     int32                  `protobuf:"varint,1,opt,name=image_buffer_used,json=imageBufferUsed,proto3" json:"image_buffer_used,omitempty"`
+	ImageBufferCapacity int32                  `protobuf:"varint,2,opt,name=image_buffer_capacity,json=imageBufferCapacity,proto3" json:"image_buffer_capacity,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *PayloadStatus) Reset() {
+	*x = PayloadStatus{}
+	mi := &file_proto_satc2_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PayloadStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PayloadStatus) ProtoMessage() {}
+
+func (x *PayloadStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_satc2_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PayloadStatus.ProtoReflect.Descriptor instead.
+func (*PayloadStatus) Descriptor() ([]byte, []int) {
+	return file_proto_satc2_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *PayloadStatus) GetImageBufferUsed() int32 {
+	if x != nil {
+		return x.ImageBufferUsed
+	}
+	return 0
+}
+
+func (x *PayloadStatus) GetImageBufferCapacity() int32 {
+	if x != nil {
+		return x.ImageBufferCapacity
+	}
+	return 0
+}
+
 type SystemStats struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	CpuUsagePercent float32                `protobuf:"fixed32,1,opt,name=cpu_usage_percent,json=cpuUsagePercent,proto3" json:"cpu_usage_percent,omitempty"`
@@ -262,7 +374,7 @@ type SystemStats struct {
 
 func (x *SystemStats) Reset() {
 	*x = SystemStats{}
-	mi := &file_proto_satc2_proto_msgTypes[3]
+	mi := &file_proto_satc2_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -274,7 +386,7 @@ func (x *SystemStats) String() string {
 func (*SystemStats) ProtoMessage() {}
 
 func (x *SystemStats) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[3]
+	mi := &file_proto_satc2_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -287,7 +399,7 @@ func (x *SystemStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemStats.ProtoReflect.Descriptor instead.
 func (*SystemStats) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{3}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SystemStats) GetCpuUsagePercent() float32 {
@@ -320,13 +432,17 @@ type TelemetryReport struct {
 	OrbitPosition *ThreeDCoordinate      `protobuf:"bytes,5,opt,name=orbit_position,json=orbitPosition,proto3" json:"orbit_position,omitempty"`
 	System        *SystemStats           `protobuf:"bytes,6,opt,name=system,proto3" json:"system,omitempty"`
 	Timestamp     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	GeoPosition   *GeoPosition           `protobuf:"bytes,8,opt,name=geo_position,json=geoPosition,proto3" json:"geo_position,omitempty"`
+	PowerMode     PowerMode              `protobuf:"varint,9,opt,name=power_mode,json=powerMode,proto3,enum=satc2.PowerMode" json:"power_mode,omitempty"`
+	InEclipse     bool                   `protobuf:"varint,10,opt,name=in_eclipse,json=inEclipse,proto3" json:"in_eclipse,omitempty"`
+	Payload       *PayloadStatus         `protobuf:"bytes,11,opt,name=payload,proto3" json:"payload,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TelemetryReport) Reset() {
 	*x = TelemetryReport{}
-	mi := &file_proto_satc2_proto_msgTypes[4]
+	mi := &file_proto_satc2_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -338,7 +454,7 @@ func (x *TelemetryReport) String() string {
 func (*TelemetryReport) ProtoMessage() {}
 
 func (x *TelemetryReport) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[4]
+	mi := &file_proto_satc2_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +467,7 @@ func (x *TelemetryReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TelemetryReport.ProtoReflect.Descriptor instead.
 func (*TelemetryReport) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{4}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TelemetryReport) GetSatelliteId() string {
@@ -403,6 +519,34 @@ func (x *TelemetryReport) GetTimestamp() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *TelemetryReport) GetGeoPosition() *GeoPosition {
+	if x != nil {
+		return x.GeoPosition
+	}
+	return nil
+}
+
+func (x *TelemetryReport) GetPowerMode() PowerMode {
+	if x != nil {
+		return x.PowerMode
+	}
+	return PowerMode_POWER_NORMAL
+}
+
+func (x *TelemetryReport) GetInEclipse() bool {
+	if x != nil {
+		return x.InEclipse
+	}
+	return false
+}
+
+func (x *TelemetryReport) GetPayload() *PayloadStatus {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
 type CaptureImageCommand struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CameraId      string                 `protobuf:"bytes,1,opt,name=camera_id,json=cameraId,proto3" json:"camera_id,omitempty"`
@@ -414,7 +558,7 @@ type CaptureImageCommand struct {
 
 func (x *CaptureImageCommand) Reset() {
 	*x = CaptureImageCommand{}
-	mi := &file_proto_satc2_proto_msgTypes[5]
+	mi := &file_proto_satc2_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -426,7 +570,7 @@ func (x *CaptureImageCommand) String() string {
 func (*CaptureImageCommand) ProtoMessage() {}
 
 func (x *CaptureImageCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[5]
+	mi := &file_proto_satc2_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -439,7 +583,7 @@ func (x *CaptureImageCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaptureImageCommand.ProtoReflect.Descriptor instead.
 func (*CaptureImageCommand) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{5}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CaptureImageCommand) GetCameraId() string {
@@ -464,15 +608,15 @@ func (x *CaptureImageCommand) GetResolutionY() int32 {
 }
 
 type SetPowerModeCommand struct {
-	state         protoimpl.MessageState        `protogen:"open.v1"`
-	Mode          SetPowerModeCommand_PowerMode `protobuf:"varint,1,opt,name=mode,proto3,enum=satc2.SetPowerModeCommand_PowerMode" json:"mode,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mode          PowerMode              `protobuf:"varint,1,opt,name=mode,proto3,enum=satc2.PowerMode" json:"mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetPowerModeCommand) Reset() {
 	*x = SetPowerModeCommand{}
-	mi := &file_proto_satc2_proto_msgTypes[6]
+	mi := &file_proto_satc2_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -484,7 +628,7 @@ func (x *SetPowerModeCommand) String() string {
 func (*SetPowerModeCommand) ProtoMessage() {}
 
 func (x *SetPowerModeCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[6]
+	mi := &file_proto_satc2_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -497,14 +641,14 @@ func (x *SetPowerModeCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPowerModeCommand.ProtoReflect.Descriptor instead.
 func (*SetPowerModeCommand) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{6}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *SetPowerModeCommand) GetMode() SetPowerModeCommand_PowerMode {
+func (x *SetPowerModeCommand) GetMode() PowerMode {
 	if x != nil {
 		return x.Mode
 	}
-	return SetPowerModeCommand_NORMAL
+	return PowerMode_POWER_NORMAL
 }
 
 type AdjustTrajectoryCommand struct {
@@ -516,7 +660,7 @@ type AdjustTrajectoryCommand struct {
 
 func (x *AdjustTrajectoryCommand) Reset() {
 	*x = AdjustTrajectoryCommand{}
-	mi := &file_proto_satc2_proto_msgTypes[7]
+	mi := &file_proto_satc2_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -528,7 +672,7 @@ func (x *AdjustTrajectoryCommand) String() string {
 func (*AdjustTrajectoryCommand) ProtoMessage() {}
 
 func (x *AdjustTrajectoryCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[7]
+	mi := &file_proto_satc2_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -541,7 +685,7 @@ func (x *AdjustTrajectoryCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustTrajectoryCommand.ProtoReflect.Descriptor instead.
 func (*AdjustTrajectoryCommand) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{7}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AdjustTrajectoryCommand) GetDelta() *ThreeDCoordinate {
@@ -567,7 +711,7 @@ type Command struct {
 
 func (x *Command) Reset() {
 	*x = Command{}
-	mi := &file_proto_satc2_proto_msgTypes[8]
+	mi := &file_proto_satc2_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +723,7 @@ func (x *Command) String() string {
 func (*Command) ProtoMessage() {}
 
 func (x *Command) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[8]
+	mi := &file_proto_satc2_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +736,7 @@ func (x *Command) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Command.ProtoReflect.Descriptor instead.
 func (*Command) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{8}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Command) GetCommandId() string {
@@ -676,7 +820,7 @@ type CommandResponse struct {
 
 func (x *CommandResponse) Reset() {
 	*x = CommandResponse{}
-	mi := &file_proto_satc2_proto_msgTypes[9]
+	mi := &file_proto_satc2_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -688,7 +832,7 @@ func (x *CommandResponse) String() string {
 func (*CommandResponse) ProtoMessage() {}
 
 func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[9]
+	mi := &file_proto_satc2_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -701,7 +845,7 @@ func (x *CommandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
 func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{9}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CommandResponse) GetCommandId() string {
@@ -734,7 +878,7 @@ type TelemetryRequest struct {
 
 func (x *TelemetryRequest) Reset() {
 	*x = TelemetryRequest{}
-	mi := &file_proto_satc2_proto_msgTypes[10]
+	mi := &file_proto_satc2_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -746,7 +890,7 @@ func (x *TelemetryRequest) String() string {
 func (*TelemetryRequest) ProtoMessage() {}
 
 func (x *TelemetryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_satc2_proto_msgTypes[10]
+	mi := &file_proto_satc2_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -759,7 +903,7 @@ func (x *TelemetryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TelemetryRequest.ProtoReflect.Descriptor instead.
 func (*TelemetryRequest) Descriptor() ([]byte, []int) {
-	return file_proto_satc2_proto_rawDescGZIP(), []int{10}
+	return file_proto_satc2_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TelemetryRequest) GetSatelliteId() string {
@@ -786,11 +930,19 @@ const file_proto_satc2_proto_rawDesc = "" +
 	"\x10ThreeDCoordinate\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\f\n" +
-	"\x01z\x18\x03 \x01(\x01R\x01z\"\x8c\x01\n" +
+	"\x01z\x18\x03 \x01(\x01R\x01z\"v\n" +
+	"\vGeoPosition\x12!\n" +
+	"\flatitude_deg\x18\x01 \x01(\x01R\vlatitudeDeg\x12#\n" +
+	"\rlongitude_deg\x18\x02 \x01(\x01R\flongitudeDeg\x12\x1f\n" +
+	"\valtitude_km\x18\x03 \x01(\x01R\n" +
+	"altitudeKm\"o\n" +
+	"\rPayloadStatus\x12*\n" +
+	"\x11image_buffer_used\x18\x01 \x01(\x05R\x0fimageBufferUsed\x122\n" +
+	"\x15image_buffer_capacity\x18\x02 \x01(\x05R\x13imageBufferCapacity\"\x8c\x01\n" +
 	"\vSystemStats\x12*\n" +
 	"\x11cpu_usage_percent\x18\x01 \x01(\x02R\x0fcpuUsagePercent\x12*\n" +
 	"\x11mem_usage_percent\x18\x02 \x01(\x02R\x0fmemUsagePercent\x12%\n" +
-	"\x0euptime_seconds\x18\x03 \x01(\x03R\ruptimeSeconds\"\xef\x02\n" +
+	"\x0euptime_seconds\x18\x03 \x01(\x03R\ruptimeSeconds\"\xa6\x04\n" +
 	"\x0fTelemetryReport\x12!\n" +
 	"\fsatellite_id\x18\x01 \x01(\tR\vsatelliteId\x12(\n" +
 	"\abattery\x18\x02 \x01(\v2\x0e.satc2.BatteryR\abattery\x124\n" +
@@ -798,18 +950,20 @@ const file_proto_satc2_proto_rawDesc = "" +
 	"\bpointing\x18\x04 \x01(\v2\x17.satc2.ThreeDCoordinateR\bpointing\x12>\n" +
 	"\x0eorbit_position\x18\x05 \x01(\v2\x17.satc2.ThreeDCoordinateR\rorbitPosition\x12*\n" +
 	"\x06system\x18\x06 \x01(\v2\x12.satc2.SystemStatsR\x06system\x128\n" +
-	"\ttimestamp\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"x\n" +
+	"\ttimestamp\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\x125\n" +
+	"\fgeo_position\x18\b \x01(\v2\x12.satc2.GeoPositionR\vgeoPosition\x12/\n" +
+	"\n" +
+	"power_mode\x18\t \x01(\x0e2\x10.satc2.PowerModeR\tpowerMode\x12\x1d\n" +
+	"\n" +
+	"in_eclipse\x18\n" +
+	" \x01(\bR\tinEclipse\x12.\n" +
+	"\apayload\x18\v \x01(\v2\x14.satc2.PayloadStatusR\apayload\"x\n" +
 	"\x13CaptureImageCommand\x12\x1b\n" +
 	"\tcamera_id\x18\x01 \x01(\tR\bcameraId\x12!\n" +
 	"\fresolution_x\x18\x02 \x01(\x05R\vresolutionX\x12!\n" +
-	"\fresolution_y\x18\x03 \x01(\x05R\vresolutionY\"\x81\x01\n" +
-	"\x13SetPowerModeCommand\x128\n" +
-	"\x04mode\x18\x01 \x01(\x0e2$.satc2.SetPowerModeCommand.PowerModeR\x04mode\"0\n" +
-	"\tPowerMode\x12\n" +
-	"\n" +
-	"\x06NORMAL\x10\x00\x12\r\n" +
-	"\tLOW_POWER\x10\x01\x12\b\n" +
-	"\x04SAFE\x10\x02\"H\n" +
+	"\fresolution_y\x18\x03 \x01(\x05R\vresolutionY\";\n" +
+	"\x13SetPowerModeCommand\x12$\n" +
+	"\x04mode\x18\x01 \x01(\x0e2\x10.satc2.PowerModeR\x04mode\"H\n" +
 	"\x17AdjustTrajectoryCommand\x12-\n" +
 	"\x05delta\x18\x01 \x01(\v2\x17.satc2.ThreeDCoordinateR\x05delta\"\xac\x02\n" +
 	"\aCommand\x12\x1d\n" +
@@ -826,10 +980,16 @@ const file_proto_satc2_proto_rawDesc = "" +
 	"\asuccess\x18\x02 \x01(\bR\asuccess\x12#\n" +
 	"\rerror_message\x18\x03 \x01(\tR\ferrorMessage\"5\n" +
 	"\x10TelemetryRequest\x12!\n" +
-	"\fsatellite_id\x18\x01 \x01(\tR\vsatelliteId2\x8b\x01\n" +
+	"\fsatellite_id\x18\x01 \x01(\tR\vsatelliteId*B\n" +
+	"\tPowerMode\x12\x10\n" +
+	"\fPOWER_NORMAL\x10\x00\x12\x13\n" +
+	"\x0fPOWER_LOW_POWER\x10\x01\x12\x0e\n" +
+	"\n" +
+	"POWER_SAFE\x10\x022\xc8\x01\n" +
 	"\fSatC2Service\x12D\n" +
 	"\x0fStreamTelemetry\x12\x17.satc2.TelemetryRequest\x1a\x16.satc2.TelemetryReport0\x01\x125\n" +
-	"\vSendCommand\x12\x0e.satc2.Command\x1a\x16.satc2.CommandResponseB\x11Z\x0fsatc2-sim/protob\x06proto3"
+	"\vSendCommand\x12\x0e.satc2.Command\x1a\x16.satc2.CommandResponse\x12;\n" +
+	"\rSatelliteLink\x12\x16.satc2.TelemetryReport\x1a\x0e.satc2.Command(\x010\x01B\x11Z\x0fsatc2-sim/protob\x06proto3"
 
 var (
 	file_proto_satc2_proto_rawDescOnce sync.Once
@@ -844,43 +1004,50 @@ func file_proto_satc2_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_satc2_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_satc2_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_proto_satc2_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_proto_satc2_proto_goTypes = []any{
-	(SetPowerModeCommand_PowerMode)(0), // 0: satc2.SetPowerModeCommand.PowerMode
-	(*Battery)(nil),                    // 1: satc2.Battery
-	(*Temperature)(nil),                // 2: satc2.Temperature
-	(*ThreeDCoordinate)(nil),           // 3: satc2.ThreeDCoordinate
-	(*SystemStats)(nil),                // 4: satc2.SystemStats
-	(*TelemetryReport)(nil),            // 5: satc2.TelemetryReport
-	(*CaptureImageCommand)(nil),        // 6: satc2.CaptureImageCommand
-	(*SetPowerModeCommand)(nil),        // 7: satc2.SetPowerModeCommand
-	(*AdjustTrajectoryCommand)(nil),    // 8: satc2.AdjustTrajectoryCommand
-	(*Command)(nil),                    // 9: satc2.Command
-	(*CommandResponse)(nil),            // 10: satc2.CommandResponse
-	(*TelemetryRequest)(nil),           // 11: satc2.TelemetryRequest
-	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
+	(PowerMode)(0),                  // 0: satc2.PowerMode
+	(*Battery)(nil),                 // 1: satc2.Battery
+	(*Temperature)(nil),             // 2: satc2.Temperature
+	(*ThreeDCoordinate)(nil),        // 3: satc2.ThreeDCoordinate
+	(*GeoPosition)(nil),             // 4: satc2.GeoPosition
+	(*PayloadStatus)(nil),           // 5: satc2.PayloadStatus
+	(*SystemStats)(nil),             // 6: satc2.SystemStats
+	(*TelemetryReport)(nil),         // 7: satc2.TelemetryReport
+	(*CaptureImageCommand)(nil),     // 8: satc2.CaptureImageCommand
+	(*SetPowerModeCommand)(nil),     // 9: satc2.SetPowerModeCommand
+	(*AdjustTrajectoryCommand)(nil), // 10: satc2.AdjustTrajectoryCommand
+	(*Command)(nil),                 // 11: satc2.Command
+	(*CommandResponse)(nil),         // 12: satc2.CommandResponse
+	(*TelemetryRequest)(nil),        // 13: satc2.TelemetryRequest
+	(*timestamppb.Timestamp)(nil),   // 14: google.protobuf.Timestamp
 }
 var file_proto_satc2_proto_depIdxs = []int32{
 	1,  // 0: satc2.TelemetryReport.battery:type_name -> satc2.Battery
 	2,  // 1: satc2.TelemetryReport.temperature:type_name -> satc2.Temperature
 	3,  // 2: satc2.TelemetryReport.pointing:type_name -> satc2.ThreeDCoordinate
 	3,  // 3: satc2.TelemetryReport.orbit_position:type_name -> satc2.ThreeDCoordinate
-	4,  // 4: satc2.TelemetryReport.system:type_name -> satc2.SystemStats
-	12, // 5: satc2.TelemetryReport.timestamp:type_name -> google.protobuf.Timestamp
-	0,  // 6: satc2.SetPowerModeCommand.mode:type_name -> satc2.SetPowerModeCommand.PowerMode
-	3,  // 7: satc2.AdjustTrajectoryCommand.delta:type_name -> satc2.ThreeDCoordinate
-	6,  // 8: satc2.Command.capture_image:type_name -> satc2.CaptureImageCommand
-	7,  // 9: satc2.Command.set_power_mode:type_name -> satc2.SetPowerModeCommand
-	8,  // 10: satc2.Command.adjust_trajectory:type_name -> satc2.AdjustTrajectoryCommand
-	11, // 11: satc2.SatC2Service.StreamTelemetry:input_type -> satc2.TelemetryRequest
-	9,  // 12: satc2.SatC2Service.SendCommand:input_type -> satc2.Command
-	5,  // 13: satc2.SatC2Service.StreamTelemetry:output_type -> satc2.TelemetryReport
-	10, // 14: satc2.SatC2Service.SendCommand:output_type -> satc2.CommandResponse
-	13, // [13:15] is the sub-list for method output_type
-	11, // [11:13] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	6,  // 4: satc2.TelemetryReport.system:type_name -> satc2.SystemStats
+	14, // 5: satc2.TelemetryReport.timestamp:type_name -> google.protobuf.Timestamp
+	4,  // 6: satc2.TelemetryReport.geo_position:type_name -> satc2.GeoPosition
+	0,  // 7: satc2.TelemetryReport.power_mode:type_name -> satc2.PowerMode
+	5,  // 8: satc2.TelemetryReport.payload:type_name -> satc2.PayloadStatus
+	0,  // 9: satc2.SetPowerModeCommand.mode:type_name -> satc2.PowerMode
+	3,  // 10: satc2.AdjustTrajectoryCommand.delta:type_name -> satc2.ThreeDCoordinate
+	8,  // 11: satc2.Command.capture_image:type_name -> satc2.CaptureImageCommand
+	9,  // 12: satc2.Command.set_power_mode:type_name -> satc2.SetPowerModeCommand
+	10, // 13: satc2.Command.adjust_trajectory:type_name -> satc2.AdjustTrajectoryCommand
+	13, // 14: satc2.SatC2Service.StreamTelemetry:input_type -> satc2.TelemetryRequest
+	11, // 15: satc2.SatC2Service.SendCommand:input_type -> satc2.Command
+	7,  // 16: satc2.SatC2Service.SatelliteLink:input_type -> satc2.TelemetryReport
+	7,  // 17: satc2.SatC2Service.StreamTelemetry:output_type -> satc2.TelemetryReport
+	12, // 18: satc2.SatC2Service.SendCommand:output_type -> satc2.CommandResponse
+	11, // 19: satc2.SatC2Service.SatelliteLink:output_type -> satc2.Command
+	17, // [17:20] is the sub-list for method output_type
+	14, // [14:17] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_proto_satc2_proto_init() }
@@ -888,7 +1055,7 @@ func file_proto_satc2_proto_init() {
 	if File_proto_satc2_proto != nil {
 		return
 	}
-	file_proto_satc2_proto_msgTypes[8].OneofWrappers = []any{
+	file_proto_satc2_proto_msgTypes[10].OneofWrappers = []any{
 		(*Command_CaptureImage)(nil),
 		(*Command_SetPowerMode)(nil),
 		(*Command_AdjustTrajectory)(nil),
@@ -899,7 +1066,7 @@ func file_proto_satc2_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_satc2_proto_rawDesc), len(file_proto_satc2_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

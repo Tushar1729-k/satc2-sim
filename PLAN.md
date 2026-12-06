@@ -74,19 +74,19 @@ What we already have:
 ### Phase 2: Realistic Satellite Simulation
 **Goal:** The satellite should behave like a real one, not a random number generator.
 
-- [ ] **Orbit propagator** — Simple Keplerian orbit model. Given orbital elements (altitude, inclination, RAAN), compute satellite position over time. Output: lat/lon/alt every tick.
+- [x] **Orbit propagator** — Simple Keplerian orbit model. Given orbital elements (altitude, inclination, RAAN), compute satellite position over time. Output: lat/lon/alt every tick.
   - File: `satellite/orbit.go`
   - Use simplified two-body problem (no perturbations)
   - Satellite position changes every tick based on orbital period (~90 min for LEO)
 
-- [ ] **Subsystem state machine** — Battery, thermal, and payload systems with realistic state transitions.
+- [x] **Subsystem state machine** — Battery, thermal, and payload systems with realistic state transitions.
   - File: `satellite/subsystems.go`
   - Battery: charges in sunlight, drains in eclipse. Charge rate depends on solar panel angle.
   - Thermal: heats in sunlight, cools in eclipse. CPU generates heat under load.
   - Payload (camera): can capture images, has a cooldown, stores to onboard buffer.
   - Power modes: NORMAL → LOW_POWER → SAFE. Each disables subsystems progressively.
 
-- [ ] **Command execution** — Commands actually change satellite state.
+- [x] **Command execution** — Commands actually change satellite state.
   - `CaptureImage` → stores image metadata in buffer, drains battery, generates heat
   - `SetPowerMode` → enables/disables subsystems, changes power draw
   - `AdjustTrajectory` → modifies orbital elements (delta-v maneuver)

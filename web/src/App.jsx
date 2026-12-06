@@ -101,7 +101,7 @@ function App() {
       const entry = {
         time: new Date().toLocaleTimeString('en-US', { hour12: false }),
         type: 'telemetry',
-        msg: `bat=${data.battery.charge_percent.toFixed(0)}% cpu_t=${data.temperature.cpu_celsius.toFixed(0)}°C`,
+        msg: `bat=${data.battery.charge_percent.toFixed(0)}% cpu_t=${data.temperature.cpu_celsius.toFixed(0)}°C lat=${data.geo_position?.latitude_deg?.toFixed(1) ?? '?'}° ${data.power_mode || ''}`,
       }
       return [entry, ...prev].slice(0, 100)
     })
@@ -136,6 +136,10 @@ function App() {
   const orbit = data?.orbit_position || { x: 0, y: 0, z: 0 }
   const pointing = data?.pointing || { x: 0, y: 0, z: 0 }
   const system = data?.system || { cpu_usage_percent: 0, mem_usage_percent: 0, uptime_seconds: 0 }
+  const geo = data?.geo_position || { latitude_deg: 0, longitude_deg: 0, altitude_km: 0 }
+  const powerMode = data?.power_mode || 'NORMAL'
+  const inEclipse = data?.in_eclipse || false
+  const payload = data?.payload || { image_buffer_used: 0, image_buffer_capacity: 64 }
 
   return (
     <div className="app">
@@ -145,6 +149,8 @@ function App() {
           <div className="topbar-divider" />
           <span className="topbar-title">Ground Station C2</span>
           {data && <span className="sat-id">{data.satellite_id}</span>}
+          {data && <span className={`topbar-badge mode-${powerMode.toLowerCase().replace('_', '-')}`}>{powerMode}</span>}
+          {data && <span className={`topbar-badge ${inEclipse ? 'eclipse' : 'sunlit'}`}>{inEclipse ? 'ECLIPSE' : 'SUNLIT'}</span>}
         </div>
         <div className="connection-status">
           <span className={`status-dot ${connected ? 'connected' : ''}`} />
@@ -159,7 +165,7 @@ function App() {
         <div className="panel">
           <div className="panel-header">
             <span className="panel-label">Power System</span>
-            <span className="panel-badge">NOMINAL</span>
+            <span className={`panel-badge ${powerMode === 'SAFE' ? 'badge-critical' : powerMode === 'LOW_POWER' ? 'badge-warning' : ''}`}>{powerMode}</span>
           </div>
           <div className="panel-body">
             <div className="metric-grid">
@@ -191,12 +197,37 @@ function App() {
           </div>
         </div>
 
-        {/* Thermal & Position */}
+        {/* Navigation & Thermal */}
         <div className="panel">
           <div className="panel-header">
             <span className="panel-label">Navigation & Thermal</span>
+            <span className={`panel-badge ${inEclipse ? 'badge-critical' : ''}`}>{inEclipse ? 'ECLIPSE' : 'SUNLIT'}</span>
           </div>
           <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="metric-grid">
+              <MetricCard
+                label="Latitude"
+                value={geo.latitude_deg.toFixed(2)}
+                unit="°"
+              />
+              <MetricCard
+                label="Longitude"
+                value={geo.longitude_deg.toFixed(2)}
+                unit="°"
+              />
+              <MetricCard
+                label="Altitude"
+                value={geo.altitude_km.toFixed(1)}
+                unit="km"
+              />
+              <MetricCard
+                label="Img Buffer"
+                value={`${payload.image_buffer_used}/${payload.image_buffer_capacity}`}
+                unit=""
+                barValue={(payload.image_buffer_used / payload.image_buffer_capacity) * 100}
+                barColor={payload.image_buffer_used > payload.image_buffer_capacity * 0.8 ? 'var(--accent-red)' : 'var(--accent-green)'}
+              />
+            </div>
             <div className="metric-grid">
               <MetricCard
                 label="CPU Temp"
@@ -213,8 +244,7 @@ function App() {
                 colorClass={temp.battery_celsius > 40 ? 'warning' : ''}
               />
             </div>
-            <CoordDisplay label="Orbit Position (km)" x={orbit.x} y={orbit.y} z={orbit.z} />
-            <CoordDisplay label="Pointing (deg)" x={pointing.x} y={pointing.y} z={pointing.z} />
+            <CoordDisplay label="ECI Position (km)" x={orbit.x} y={orbit.y} z={orbit.z} />
           </div>
         </div>
 
