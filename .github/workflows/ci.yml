@@ -15,9 +15,9 @@ jobs:
         with:
           go-version: '1.27'
       - name: Build server
-        run: go build -mod=vendor ./server
+        run: go build -mod=vendor -o bin/server ./server
       - name: Build satellite
-        run: go build -mod=vendor ./satellite
+        run: go build -mod=vendor -o bin/satellite ./satellite
       - name: Vet
         run: go vet -mod=vendor ./...
 
