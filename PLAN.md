@@ -71,7 +71,7 @@ What we already have:
 - [x] React web app scaffold (Vite, connected via WebSocket)
 - [x] Basic telemetry streaming and command sending working end-to-end
 
-### Phase 2: Realistic Satellite Simulation
+### Phase 2: Realistic Satellite Simulation (DONE ✓)
 **Goal:** The satellite should behave like a real one, not a random number generator.
 
 - [x] **Orbit propagator** — Simple Keplerian orbit model. Given orbital elements (altitude, inclination, RAAN), compute satellite position over time. Output: lat/lon/alt every tick.
@@ -90,6 +90,8 @@ What we already have:
   - `CaptureImage` → stores image metadata in buffer, drains battery, generates heat
   - `SetPowerMode` → enables/disables subsystems, changes power draw
   - `AdjustTrajectory` → modifies orbital elements (delta-v maneuver)
+
+- [x] **Bidirectional SatelliteLink gRPC stream** — Satellite pushes telemetry to ground, ground pushes commands to satellite. Replaces random data generation with realistic simulation data.
 
 ### Phase 3: Pass Windows & Antenna Scheduling
 **Goal:** You can only talk to the satellite when it's overhead.
@@ -138,28 +140,30 @@ What we already have:
 ### Phase 5: Operator Dashboard (React UI)
 **Goal:** A proper C2 interface that an operator would actually use.
 
-- [ ] **3D orbit visualization** — Show satellite position on a globe or 2D ground track.
-  - Use Three.js or Cesium.js for 3D globe
-  - Show: satellite position, orbit track, ground station locations, current footprint
-  - Highlight active pass windows (ground station → satellite line)
+- [x] **3D orbit visualization** — Show satellite position on a globe or 2D ground track.
+  - Three.js globe with procedural Earth (continents, lat/lon grid, atmosphere)
+  - Satellite model (body + solar panels) tracks live position from telemetry
+  - Orbit trail builds up over time
+  - Ground station markers (Schriever, Guam, Thule) — ready for Phase 3
+  - Mouse drag rotation, scroll zoom, starfield background
 
-- [ ] **Telemetry dashboard** — Real-time panels showing satellite health.
-  - Battery/power panel with charge curve over time
-  - Thermal panel with temperature history
-  - Orbit data: current lat/lon/alt, velocity, orbital period
-  - Subsystem status indicators
+- [x] **Telemetry dashboard** — Real-time panels showing satellite health.
+  - Satellite Status panel: battery, voltage, lat/lon/alt, thermal, uptime
+  - Power mode and eclipse/sunlit badges in topbar
+  - Image buffer usage indicator
 
-- [ ] **Command interface** — Send commands and see their lifecycle.
-  - Command palette: select command type, fill parameters, submit
-  - Command queue: see pending/sent/acknowledged commands
-  - Command history with timestamps and results
+- [x] **Command interface** — Send commands and see their lifecycle.
+  - Shell-style operator terminal with command parser (capture, power, burn, status)
+  - Tab completion, arrow-key command history
+  - Quick command buttons as alternate tab
+  - `status` command shows full satellite state snapshot
 
 - [ ] **Pass timeline** — Visual timeline of upcoming pass windows.
   - Horizontal timeline showing when each ground station can see the satellite
   - Current time marker
   - Scheduled command sends overlaid on passes
 
-- [ ] **Event log** — Scrolling feed of all system events.
+- [x] **Event log** — Scrolling feed of all system events.
   - Telemetry received, commands sent/acknowledged, pass start/end, anomalies
 
 ### Phase 6: Multi-Satellite (Stretch)
@@ -202,9 +206,11 @@ What we already have:
 
 ## Immediate Next Steps
 
-1. **Phase 2 first** — Make the satellite realistic. This is where domain knowledge lives.
-   Start with `satellite/orbit.go` (Keplerian propagator).
-2. **Phase 3 second** — Pass windows are the core constraint that makes space C2 interesting.
-   Without them, this is just "dashboard that shows numbers."
-3. **Phase 5 in parallel** — Evolve the UI as new backend features land.
-   Start with the orbit viz (Three.js globe) since it's the most visually compelling.
+1. ~~**Phase 2 first** — Make the satellite realistic.~~ ✓ Done.
+2. **Phase 3 next** — Pass windows are the core constraint that makes space C2 interesting.
+   Without them, this is just "dashboard that shows numbers." Ground stations are already
+   on the globe — wire up pass window calculation and command queuing.
+3. ~~**Phase 5 in parallel** — Evolve the UI as new backend features land.~~ ✓ 3D globe,
+   telemetry dashboard, operator terminal, and event log are live. Pass timeline remains.
+4. **Virtual filesystem terminal** — Extend the operator terminal with Unix-style `ls`, `cd`,
+   `cat` commands over a virtual satellite filesystem. Planned for next iteration.
