@@ -121,17 +121,7 @@ message LatticeTaskStatus {
 
 // --- Service ---
 
-message TelemetryRequest {
-  string satellite_id = 1;
-}
-
 service SatC2Service {
-  // Browser subscribes to telemetry stream
-  rpc StreamTelemetry(TelemetryRequest) returns (stream TelemetryReport);
-  // HTTP-forwarded command (for browser → satellite via server)
-  rpc SendCommand(Command) returns (CommandResponse);
-  // Satellite ↔ Ground bidirectional link (legacy)
-  rpc SatelliteLink(stream TelemetryReport) returns (stream Command);
   // Lattice SDK link: satellite streams entities, ground streams tasks
   rpc LatticeLink(stream LatticeEntityUpdate) returns (stream LatticeTaskRequest);
   // Satellite reports task execution status

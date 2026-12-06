@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: satc2
+
+resources:
+  - namespace.yaml
+  - server.yaml
+  - satellite.yaml
+  - web.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: satc2-sim
+
+images:
+  - name: satc2-server
+    newName: satc2-server
+    newTag: latest
+  - name: satc2-satellite
+    newName: satc2-satellite
+    newTag: latest
+  - name: satc2-web
+    newName: satc2-web
+    newTag: latest

@@ -1060,50 +1060,6 @@ func (x *LatticeTaskStatus) GetTimestamp() *timestamppb.Timestamp {
 	return nil
 }
 
-type TelemetryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SatelliteId   string                 `protobuf:"bytes,1,opt,name=satellite_id,json=satelliteId,proto3" json:"satellite_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TelemetryRequest) Reset() {
-	*x = TelemetryRequest{}
-	mi := &file_satc2_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TelemetryRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TelemetryRequest) ProtoMessage() {}
-
-func (x *TelemetryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_satc2_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TelemetryRequest.ProtoReflect.Descriptor instead.
-func (*TelemetryRequest) Descriptor() ([]byte, []int) {
-	return file_satc2_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *TelemetryRequest) GetSatelliteId() string {
-	if x != nil {
-		return x.SatelliteId
-	}
-	return ""
-}
-
 var File_satc2_proto protoreflect.FileDescriptor
 
 const file_satc2_proto_rawDesc = "" +
@@ -1183,18 +1139,13 @@ const file_satc2_proto_rawDesc = "" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x128\n" +
-	"\ttimestamp\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"5\n" +
-	"\x10TelemetryRequest\x12!\n" +
-	"\fsatellite_id\x18\x01 \x01(\tR\vsatelliteId*B\n" +
+	"\ttimestamp\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp*B\n" +
 	"\tPowerMode\x12\x10\n" +
 	"\fPOWER_NORMAL\x10\x00\x12\x13\n" +
 	"\x0fPOWER_LOW_POWER\x10\x01\x12\x0e\n" +
 	"\n" +
-	"POWER_SAFE\x10\x022\xda\x02\n" +
-	"\fSatC2Service\x12D\n" +
-	"\x0fStreamTelemetry\x12\x17.satc2.TelemetryRequest\x1a\x16.satc2.TelemetryReport0\x01\x125\n" +
-	"\vSendCommand\x12\x0e.satc2.Command\x1a\x16.satc2.CommandResponse\x12;\n" +
-	"\rSatelliteLink\x12\x16.satc2.TelemetryReport\x1a\x0e.satc2.Command(\x010\x01\x12H\n" +
+	"POWER_SAFE\x10\x022\xa0\x01\n" +
+	"\fSatC2Service\x12H\n" +
 	"\vLatticeLink\x12\x1a.satc2.LatticeEntityUpdate\x1a\x19.satc2.LatticeTaskRequest(\x010\x01\x12F\n" +
 	"\x10ReportTaskStatus\x12\x18.satc2.LatticeTaskStatus\x1a\x18.satc2.LatticeTaskStatusB\x11Z\x0fsatc2-sim/protob\x06proto3"
 
@@ -1211,7 +1162,7 @@ func file_satc2_proto_rawDescGZIP() []byte {
 }
 
 var file_satc2_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_satc2_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_satc2_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_satc2_proto_goTypes = []any{
 	(PowerMode)(0),                  // 0: satc2.PowerMode
 	(*Battery)(nil),                 // 1: satc2.Battery
@@ -1229,8 +1180,7 @@ var file_satc2_proto_goTypes = []any{
 	(*LatticeEntityUpdate)(nil),     // 13: satc2.LatticeEntityUpdate
 	(*LatticeTaskRequest)(nil),      // 14: satc2.LatticeTaskRequest
 	(*LatticeTaskStatus)(nil),       // 15: satc2.LatticeTaskStatus
-	(*TelemetryRequest)(nil),        // 16: satc2.TelemetryRequest
-	(*timestamppb.Timestamp)(nil),   // 17: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil),   // 16: google.protobuf.Timestamp
 }
 var file_satc2_proto_depIdxs = []int32{
 	1,  // 0: satc2.TelemetryReport.battery:type_name -> satc2.Battery
@@ -1238,7 +1188,7 @@ var file_satc2_proto_depIdxs = []int32{
 	3,  // 2: satc2.TelemetryReport.pointing:type_name -> satc2.ThreeDCoordinate
 	3,  // 3: satc2.TelemetryReport.orbit_position:type_name -> satc2.ThreeDCoordinate
 	6,  // 4: satc2.TelemetryReport.system:type_name -> satc2.SystemStats
-	17, // 5: satc2.TelemetryReport.timestamp:type_name -> google.protobuf.Timestamp
+	16, // 5: satc2.TelemetryReport.timestamp:type_name -> google.protobuf.Timestamp
 	4,  // 6: satc2.TelemetryReport.geo_position:type_name -> satc2.GeoPosition
 	0,  // 7: satc2.TelemetryReport.power_mode:type_name -> satc2.PowerMode
 	5,  // 8: satc2.TelemetryReport.payload:type_name -> satc2.PayloadStatus
@@ -1247,20 +1197,14 @@ var file_satc2_proto_depIdxs = []int32{
 	8,  // 11: satc2.Command.capture_image:type_name -> satc2.CaptureImageCommand
 	9,  // 12: satc2.Command.set_power_mode:type_name -> satc2.SetPowerModeCommand
 	10, // 13: satc2.Command.adjust_trajectory:type_name -> satc2.AdjustTrajectoryCommand
-	17, // 14: satc2.LatticeEntityUpdate.timestamp:type_name -> google.protobuf.Timestamp
-	17, // 15: satc2.LatticeTaskStatus.timestamp:type_name -> google.protobuf.Timestamp
-	16, // 16: satc2.SatC2Service.StreamTelemetry:input_type -> satc2.TelemetryRequest
-	11, // 17: satc2.SatC2Service.SendCommand:input_type -> satc2.Command
-	7,  // 18: satc2.SatC2Service.SatelliteLink:input_type -> satc2.TelemetryReport
-	13, // 19: satc2.SatC2Service.LatticeLink:input_type -> satc2.LatticeEntityUpdate
-	15, // 20: satc2.SatC2Service.ReportTaskStatus:input_type -> satc2.LatticeTaskStatus
-	7,  // 21: satc2.SatC2Service.StreamTelemetry:output_type -> satc2.TelemetryReport
-	12, // 22: satc2.SatC2Service.SendCommand:output_type -> satc2.CommandResponse
-	11, // 23: satc2.SatC2Service.SatelliteLink:output_type -> satc2.Command
-	14, // 24: satc2.SatC2Service.LatticeLink:output_type -> satc2.LatticeTaskRequest
-	15, // 25: satc2.SatC2Service.ReportTaskStatus:output_type -> satc2.LatticeTaskStatus
-	21, // [21:26] is the sub-list for method output_type
-	16, // [16:21] is the sub-list for method input_type
+	16, // 14: satc2.LatticeEntityUpdate.timestamp:type_name -> google.protobuf.Timestamp
+	16, // 15: satc2.LatticeTaskStatus.timestamp:type_name -> google.protobuf.Timestamp
+	13, // 16: satc2.SatC2Service.LatticeLink:input_type -> satc2.LatticeEntityUpdate
+	15, // 17: satc2.SatC2Service.ReportTaskStatus:input_type -> satc2.LatticeTaskStatus
+	14, // 18: satc2.SatC2Service.LatticeLink:output_type -> satc2.LatticeTaskRequest
+	15, // 19: satc2.SatC2Service.ReportTaskStatus:output_type -> satc2.LatticeTaskStatus
+	18, // [18:20] is the sub-list for method output_type
+	16, // [16:18] is the sub-list for method input_type
 	16, // [16:16] is the sub-list for extension type_name
 	16, // [16:16] is the sub-list for extension extendee
 	0,  // [0:16] is the sub-list for field type_name
@@ -1282,7 +1226,7 @@ func file_satc2_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_satc2_proto_rawDesc), len(file_satc2_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
