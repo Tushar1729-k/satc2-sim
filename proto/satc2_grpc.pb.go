@@ -19,9 +19,6 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SatC2Service_StreamTelemetry_FullMethodName  = "/satc2.SatC2Service/StreamTelemetry"
-	SatC2Service_SendCommand_FullMethodName      = "/satc2.SatC2Service/SendCommand"
-	SatC2Service_SatelliteLink_FullMethodName    = "/satc2.SatC2Service/SatelliteLink"
 	SatC2Service_LatticeLink_FullMethodName      = "/satc2.SatC2Service/LatticeLink"
 	SatC2Service_ReportTaskStatus_FullMethodName = "/satc2.SatC2Service/ReportTaskStatus"
 )
@@ -30,12 +27,6 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SatC2ServiceClient interface {
-	// Browser subscribes to telemetry stream
-	StreamTelemetry(ctx context.Context, in *TelemetryRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TelemetryReport], error)
-	// HTTP-forwarded command (for browser → satellite via server)
-	SendCommand(ctx context.Context, in *Command, opts ...grpc.CallOption) (*CommandResponse, error)
-	// Satellite ↔ Ground bidirectional link (legacy)
-	SatelliteLink(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TelemetryReport, Command], error)
 	// Lattice SDK link: satellite streams entities, ground streams tasks
 	LatticeLink(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[LatticeEntityUpdate, LatticeTaskRequest], error)
 	// Satellite reports task execution status
@@ -50,51 +41,9 @@ func NewSatC2ServiceClient(cc grpc.ClientConnInterface) SatC2ServiceClient {
 	return &satC2ServiceClient{cc}
 }
 
-func (c *satC2ServiceClient) StreamTelemetry(ctx context.Context, in *TelemetryRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TelemetryReport], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SatC2Service_ServiceDesc.Streams[0], SatC2Service_StreamTelemetry_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[TelemetryRequest, TelemetryReport]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type SatC2Service_StreamTelemetryClient = grpc.ServerStreamingClient[TelemetryReport]
-
-func (c *satC2ServiceClient) SendCommand(ctx context.Context, in *Command, opts ...grpc.CallOption) (*CommandResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CommandResponse)
-	err := c.cc.Invoke(ctx, SatC2Service_SendCommand_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *satC2ServiceClient) SatelliteLink(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TelemetryReport, Command], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SatC2Service_ServiceDesc.Streams[1], SatC2Service_SatelliteLink_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[TelemetryReport, Command]{ClientStream: stream}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type SatC2Service_SatelliteLinkClient = grpc.BidiStreamingClient[TelemetryReport, Command]
-
 func (c *satC2ServiceClient) LatticeLink(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[LatticeEntityUpdate, LatticeTaskRequest], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SatC2Service_ServiceDesc.Streams[2], SatC2Service_LatticeLink_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &SatC2Service_ServiceDesc.Streams[0], SatC2Service_LatticeLink_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -119,12 +68,6 @@ func (c *satC2ServiceClient) ReportTaskStatus(ctx context.Context, in *LatticeTa
 // All implementations must embed UnimplementedSatC2ServiceServer
 // for forward compatibility.
 type SatC2ServiceServer interface {
-	// Browser subscribes to telemetry stream
-	StreamTelemetry(*TelemetryRequest, grpc.ServerStreamingServer[TelemetryReport]) error
-	// HTTP-forwarded command (for browser → satellite via server)
-	SendCommand(context.Context, *Command) (*CommandResponse, error)
-	// Satellite ↔ Ground bidirectional link (legacy)
-	SatelliteLink(grpc.BidiStreamingServer[TelemetryReport, Command]) error
 	// Lattice SDK link: satellite streams entities, ground streams tasks
 	LatticeLink(grpc.BidiStreamingServer[LatticeEntityUpdate, LatticeTaskRequest]) error
 	// Satellite reports task execution status
@@ -139,15 +82,6 @@ type SatC2ServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSatC2ServiceServer struct{}
 
-func (UnimplementedSatC2ServiceServer) StreamTelemetry(*TelemetryRequest, grpc.ServerStreamingServer[TelemetryReport]) error {
-	return status.Error(codes.Unimplemented, "method StreamTelemetry not implemented")
-}
-func (UnimplementedSatC2ServiceServer) SendCommand(context.Context, *Command) (*CommandResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SendCommand not implemented")
-}
-func (UnimplementedSatC2ServiceServer) SatelliteLink(grpc.BidiStreamingServer[TelemetryReport, Command]) error {
-	return status.Error(codes.Unimplemented, "method SatelliteLink not implemented")
-}
 func (UnimplementedSatC2ServiceServer) LatticeLink(grpc.BidiStreamingServer[LatticeEntityUpdate, LatticeTaskRequest]) error {
 	return status.Error(codes.Unimplemented, "method LatticeLink not implemented")
 }
@@ -174,42 +108,6 @@ func RegisterSatC2ServiceServer(s grpc.ServiceRegistrar, srv SatC2ServiceServer)
 	}
 	s.RegisterService(&SatC2Service_ServiceDesc, srv)
 }
-
-func _SatC2Service_StreamTelemetry_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(TelemetryRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(SatC2ServiceServer).StreamTelemetry(m, &grpc.GenericServerStream[TelemetryRequest, TelemetryReport]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type SatC2Service_StreamTelemetryServer = grpc.ServerStreamingServer[TelemetryReport]
-
-func _SatC2Service_SendCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Command)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SatC2ServiceServer).SendCommand(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SatC2Service_SendCommand_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SatC2ServiceServer).SendCommand(ctx, req.(*Command))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _SatC2Service_SatelliteLink_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(SatC2ServiceServer).SatelliteLink(&grpc.GenericServerStream[TelemetryReport, Command]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type SatC2Service_SatelliteLinkServer = grpc.BidiStreamingServer[TelemetryReport, Command]
 
 func _SatC2Service_LatticeLink_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(SatC2ServiceServer).LatticeLink(&grpc.GenericServerStream[LatticeEntityUpdate, LatticeTaskRequest]{ServerStream: stream})
@@ -244,26 +142,11 @@ var SatC2Service_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*SatC2ServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "SendCommand",
-			Handler:    _SatC2Service_SendCommand_Handler,
-		},
-		{
 			MethodName: "ReportTaskStatus",
 			Handler:    _SatC2Service_ReportTaskStatus_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
-		{
-			StreamName:    "StreamTelemetry",
-			Handler:       _SatC2Service_StreamTelemetry_Handler,
-			ServerStreams: true,
-		},
-		{
-			StreamName:    "SatelliteLink",
-			Handler:       _SatC2Service_SatelliteLink_Handler,
-			ServerStreams: true,
-			ClientStreams: true,
-		},
 		{
 			StreamName:    "LatticeLink",
 			Handler:       _SatC2Service_LatticeLink_Handler,

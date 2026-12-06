@@ -119,7 +119,7 @@ and sends status updates back.
 ### Step 1: Update Proto Definitions
 **File: `proto/satc2.proto`** (modify)
 
-- [ ] Add new messages that carry Lattice SDK types as JSON payloads:
+- [x] Add new messages that carry Lattice SDK types as JSON payloads:
   ```protobuf
   // Entity published by satellite, carrying Lattice SDK Entity as JSON
   message LatticeEntityUpdate {
@@ -142,40 +142,40 @@ and sends status updates back.
     string message = 3;
   }
   ```
-- [ ] Add new bidirectional RPC using Lattice types:
+- [x] Add new bidirectional RPC using Lattice types:
   ```protobuf
   // Satellite streams entity updates, ground streams task requests
   rpc LatticeLink(stream LatticeEntityUpdate) returns (stream LatticeTaskRequest);
   // Satellite reports task status
   rpc ReportTaskStatus(LatticeTaskStatus) returns (LatticeTaskStatus);
   ```
-- [ ] Keep old `SatelliteLink` RPC temporarily for backward compatibility
+- [x] Keep old `SatelliteLink` RPC temporarily for backward compatibility
   - Remove once migration is verified working
   - Current definition at `proto/satc2.proto:110`
 
 ### Step 2: Entity Adapter Layer
 **File: `satellite/entity.go`** (new)
 
-- [ ] Create function `BuildLatticeEntity(sat *Satellite) *Lattice.Entity`
+- [x] Create function `BuildLatticeEntity(sat *Satellite) *Lattice.Entity`
   - Maps all current `Satellite` state → SDK `Entity` struct
   - Fills: `EntityID`, `Location`, `Orbit`, `PowerState`, `Health`, `Sensors`,
     `Provenance`, `Ontology`, `MilView`, `Indicators`, `Aliases`, `Status`
   - Sets `IsLive: true`, `ExpiryTime: now + 30s`
   - Sets `Provenance.SourceUpdateTime` to current tick time
   - Replaces `BuildTelemetry()` at `satellite/main.go:63-120`
-- [ ] Create function `SerializeEntity(entity *Lattice.Entity) ([]byte, error)`
+- [x] Create function `SerializeEntity(entity *Lattice.Entity) ([]byte, error)`
   - JSON-marshals the entity for the gRPC `entity_json` field
-- [ ] Create function `BuildGroundStationEntity(name, id string, lat, lon float64) *Lattice.Entity`
+- [x] Create function `BuildGroundStationEntity(name, id string, lat, lon float64) *Lattice.Entity`
   - Static entity for each ground station
 
 ### Step 3: Task Adapter Layer
 **File: `satellite/tasks.go`** (new)
 
-- [ ] Create function `ParseTaskRequest(taskJSON []byte) (commandType string, params map[string]any, error)`
+- [x] Create function `ParseTaskRequest(taskJSON []byte) (commandType string, params map[string]any, error)`
   - Deserializes `Lattice.Task` from JSON
   - Extracts command type from `Task.DisplayName` or specification `@type`
   - Returns parsed parameters for the command handler
-- [ ] Create function `HandleLatticeTask(sat *Satellite, taskReq *pb.LatticeTaskRequest) *pb.LatticeTaskStatus`
+- [x] Create function `HandleLatticeTask(sat *Satellite, taskReq *pb.LatticeTaskRequest) *pb.LatticeTaskStatus`
   - Parses the task → determines command type → calls existing `HandleCommand` logic
   - Returns task status (EXECUTING → DONE/FAILED)
   - Reuses command execution logic from `satellite/main.go:123-173`
@@ -183,63 +183,63 @@ and sends status updates back.
 ### Step 4: Satellite Uses LatticeLink
 **File: `satellite/main.go`** (modify)
 
-- [ ] Switch from `SatelliteLink` to `LatticeLink` stream
+- [x] Switch from `SatelliteLink` to `LatticeLink` stream
   - Each tick: build `Lattice.Entity` → JSON-serialize → send as `LatticeEntityUpdate`
   - Replaces `stream.Send(report)` at `satellite/main.go:204-206`
-- [ ] Update `receiveCommands()` to receive `LatticeTaskRequest` instead of `pb.Command`
+- [x] Update `receiveCommands()` to receive `LatticeTaskRequest` instead of `pb.Command`
   - Parse task → execute → send `ReportTaskStatus` back
   - Replaces `receiveCommands()` at `satellite/main.go:228-247`
-- [ ] Keep existing gRPC dial pattern — just change which RPC is called
+- [x] Keep existing gRPC dial pattern — just change which RPC is called
   - `satellite/main.go:178-193` stays mostly the same
 
 ### Step 5: Ground Server Handles LatticeLink
 **File: `server/main.go`** (modify)
 
-- [ ] Implement `LatticeLink` handler on ground server
+- [x] Implement `LatticeLink` handler on ground server
   - Receive goroutine: deserialize `LatticeEntityUpdate.entity_json` → `Lattice.Entity`
   - Store latest entity state in memory (by entity ID)
   - Convert to WebSocket JSON and broadcast
   - Replaces `SatelliteLink()` at `server/main.go:131-175`
-- [ ] Implement `ReportTaskStatus` handler
+- [x] Implement `ReportTaskStatus` handler
   - Updates task lifecycle state in memory
   - Broadcasts status update to WebSocket clients
-- [ ] Update command endpoint to create Lattice Tasks
+- [x] Update command endpoint to create Lattice Tasks
   - `POST /api/command` → builds `Lattice.TaskCreation` → JSON-serializes →
     queues as `LatticeTaskRequest` on the return stream
   - Replaces `handleCommand()` at `server/main.go:256-328`
-- [ ] Publish ground station entities on startup
+- [x] Publish ground station entities on startup
   - Schriever, Guam, Thule via `BuildGroundStationEntity()`
   - Sent to WebSocket clients as entity events
 
 ### Step 6: WebSocket JSON Update
 **File: `server/main.go`** (modify)
 
-- [ ] Replace `protoToJSON()` with `entityToJSON(entity *Lattice.Entity) telemetryJSON`
+- [x] Replace `protoToJSON()` with `entityToJSON(entity *Lattice.Entity) telemetryJSON`
   - Extract `Location.Position` → `geo_position`
   - Extract `PowerState.SourceIdToState["battery"]` → `battery`
   - Extract `Health.Components` → `temperature`
   - Extract `Orbit.OrbitMeanElements.MeanKeplerianElements` → orbital data
   - Extract `Status` → `power_mode`
   - Replaces `protoToJSON()` at `server/main.go:91-127`
-- [ ] Keep WebSocket JSON format **backward-compatible** with the React UI
+- [x] Keep WebSocket JSON format **backward-compatible** with the React UI
   - Frontend needs zero changes initially
   - Same field names: `geo_position`, `battery`, `temperature`, `power_mode`, etc.
-- [ ] Add new WebSocket message type for task status updates
+- [x] Add new WebSocket message type for task status updates
   - `{"type": "task_status", "task_id": "...", "status": "EXECUTING", ...}`
 
 ### Step 7: Task Lifecycle in UI
 **File: `web/src/App.jsx`** (modify)
 
-- [ ] Add task status tracking to terminal commands
+- [x] Add task status tracking to terminal commands
   - When user types `capture`, UI sends command → gets task ID back
   - Listen for `task_status` WebSocket messages
   - Show lifecycle in terminal: `CREATED → EXECUTING → DONE`
-- [ ] Add task ID and status to event log entries
+- [x] Add task ID and status to event log entries
 
 ### Step 8: Ground Station Entities on Globe
 **File: `web/src/Globe.jsx`** (modify)
 
-- [ ] Ground stations come from entity stream, not hardcoded
+- [x] Ground stations come from entity stream, not hardcoded
   - Filter entities by ontology platform type
   - Currently hardcoded at `Globe.jsx:142-147`
 
@@ -305,7 +305,7 @@ function.
 ### Step 9: Pass Window Calculator
 **File: `server/passes.go`** (new)
 
-- [ ] Implement `ComputePassWindows(satOrbit, stationPos, minElevDeg, timeRange) []PassWindow`
+- [x] Implement `ComputePassWindows(satOrbit, stationPos, minElevDeg, timeRange) []PassWindow`
   - Inputs: satellite orbital elements, ground station lat/lon, minimum elevation
     angle (default 5°), time window to compute over (next 24h)
   - Output: list of `PassWindow{Start, End, MaxElevation, GroundStationID}`
@@ -318,7 +318,7 @@ function.
 ### Step 10: Ground Station Registry
 **File: `server/stations.go`** (new)
 
-- [ ] Define ground station data structure:
+- [x] Define ground station data structure:
   ```go
   type GroundStation struct {
       ID          string  // "gs-schriever"
@@ -330,24 +330,24 @@ function.
       AntennaCount int    // how many sats it can talk to simultaneously
   }
   ```
-- [ ] Register three stations (same as globe markers):
+- [x] Register three stations (same as globe markers):
   - Schriever SFB: 38.8°N, 104.5°W
   - Guam: 13.4°N, 144.8°E
   - Thule, Greenland: 76.5°N, 68.7°W
-- [ ] Each station published as a `Lattice.Entity` (from Step 2)
-- [ ] Expose pass schedule via WebSocket:
+- [x] Each station published as a `Lattice.Entity` (from Step 2)
+- [x] Expose pass schedule via WebSocket:
   - On satellite entity update, recompute upcoming passes
   - Send `{"type": "pass_schedule", "passes": [...]}` to browser
 
 ### Step 11: Antenna Scheduler
 **File: `server/scheduler.go`** (new)
 
-- [ ] Implement `ScheduleAntenna(passes []PassWindow, stations []GroundStation) []ScheduledPass`
+- [x] Implement `ScheduleAntenna(passes []PassWindow, stations []GroundStation) []ScheduledPass`
   - For each upcoming pass, pick the ground station with best max elevation
   - Handle conflicts: two sats visible from same station at same time
     (pick higher elevation, defer the other)
   - Output: which station talks to which sat during which window
-- [ ] Integrate with command queuing:
+- [x] Integrate with command queuing:
   - Commands submitted outside a pass window → state: `QUEUED`
   - When pass starts → drain queued commands → state: `SENT`
   - Satellite acknowledges → state: `ACKNOWLEDGED`
@@ -356,26 +356,26 @@ function.
 ### Step 12: Command Queuing with Pass Awareness
 **File: `server/main.go`** (modify)
 
-- [ ] Update `handleCommand()` to check if satellite is currently in a pass window
+- [x] Update `handleCommand()` to check if satellite is currently in a pass window
   - If yes: send immediately via gRPC stream
   - If no: queue with estimated send time (next pass start)
   - Return queue position and estimated send time to UI
-- [ ] Add pass-aware task delivery:
+- [x] Add pass-aware task delivery:
   - `LatticeTaskRequest` gets `delivery_window` field
   - Satellite receives tasks only during active passes
 
 ### Step 13: Pass Timeline in UI
 **File: `web/src/App.jsx`** (modify)
 
-- [ ] Add pass timeline component (horizontal bar):
+- [x] Add pass timeline component (vertical list in Passes tab):
   - Shows next 6 hours of pass windows for each ground station
   - Current time marker (vertical line)
   - Color-coded: green = active pass, yellow = upcoming, gray = no contact
   - Scheduled command sends overlaid on passes
-- [ ] Update terminal to show pass-aware feedback:
+- [x] Update terminal to show pass-aware feedback:
   - `> capture` during pass → "Sent via Schriever (pass active)"
   - `> capture` outside pass → "Queued. Next pass: Guam in 23min"
-- [ ] Show "LINK ACTIVE" / "NO CONTACT" based on pass state
+- [x] Show "LINK ACTIVE" / "NO CONTACT" based on pass state
   - Currently always shows "LINK ACTIVE" — should reflect actual visibility
 
 ---
@@ -390,7 +390,7 @@ This is table stakes for the role, and it's low effort to add.
 **File: `Dockerfile.satellite`** (new)
 **File: `Dockerfile.server`** (new)
 
-- [ ] Multi-stage builds for each binary:
+- [x] Multi-stage builds for each binary:
   ```dockerfile
   # Build stage
   FROM golang:1.27-alpine AS builder
@@ -405,13 +405,14 @@ This is table stakes for the role, and it's low effort to add.
   COPY --from=builder /satellite /satellite
   ENTRYPOINT ["/satellite"]
   ```
-- [ ] Separate Dockerfile for server binary (same pattern)
-- [ ] `.dockerignore` to exclude `web/node_modules`, `.git`, etc.
+- [x] Separate Dockerfile for server binary (same pattern)
+- [x] Dockerfile for web (nginx + Vite build)
+- [x] `.dockerignore` to exclude `web/node_modules`, `.git`, etc.
 
 ### Step 15: Docker Compose (local dev)
 **File: `docker-compose.yml`** (new)
 
-- [ ] Three services: satellite, server, web (Vite dev server)
+- [x] Three services: satellite, server, web
   ```yaml
   services:
     server:
@@ -427,31 +428,32 @@ This is table stakes for the role, and it's low effort to add.
       ports: ["5173:5173"]
       depends_on: [server]
   ```
-- [ ] Single `docker compose up` runs the full stack
+- [x] Single `docker compose up` runs the full stack
 
 ### Step 16: Kubernetes Manifests
 **File: `deploy/k8s/`** (new directory)
 
-- [ ] `deploy/k8s/server-deployment.yaml` — Deployment + Service for ground server
+- [x] `deploy/k8s/server.yaml` — Deployment + Service for ground server
   - 1 replica, ports 8080 (HTTP) and 50051 (gRPC)
   - Resource limits, liveness/readiness probes
-- [ ] `deploy/k8s/satellite-deployment.yaml` — Deployment for satellite sim
+- [x] `deploy/k8s/satellite.yaml` — Deployment for satellite sim
   - 1 replica, connects to server service
   - Environment variable for ground server address
-- [ ] `deploy/k8s/web-deployment.yaml` — Deployment + Service for web UI
+- [x] `deploy/k8s/web.yaml` — Deployment + Service for web UI
   - Or serve static build from server (production pattern)
-- [ ] `deploy/k8s/kustomization.yaml` — Kustomize for environment overlays
-- [ ] README section on deploying to a local cluster (minikube / kind)
+- [x] `deploy/k8s/namespace.yaml` — Namespace definition
+- [x] `deploy/k8s/kustomization.yaml` — Kustomize for environment overlays
+- [x] README section on deploying to a local cluster (minikube / kind)
 
 ### Step 17: CI Pipeline
 **File: `.github/workflows/ci.yml`** (new)
 
-- [ ] On push/PR:
+- [x] On push/PR:
   - `go build ./...`
   - `go test ./...`
   - `go vet ./...`
   - Docker build (verify images build successfully)
-- [ ] Optional: push images to GitHub Container Registry on main merge
+- [x] Optional: push images to GitHub Container Registry on main merge
 
 ---
 
@@ -459,28 +461,28 @@ This is table stakes for the role, and it's low effort to add.
 
 ### Part A: Lattice SDK Integration
 1. ~~Understand SDK~~ ✓ (Socratic session + source reading)
-2. [ ] Update `proto/satc2.proto` with new messages and RPC
-3. [ ] `satellite/entity.go` — the adapter is the foundation
-4. [ ] `satellite/tasks.go` — task parsing and execution
-5. [ ] Wire satellite `main.go` to use `LatticeLink`
-6. [ ] Wire server `main.go` to handle `LatticeLink` + task routing
-7. [ ] Update WebSocket JSON conversion (`entityToJSON`)
-8. [ ] UI task lifecycle display
-9. [ ] Ground stations as entities on globe
-10. [ ] Remove old proto messages and `SatelliteLink` RPC
+2. [x] Update `proto/satc2.proto` with new messages and RPC
+3. [x] `satellite/entity.go` — the adapter is the foundation
+4. [x] `satellite/tasks.go` — task parsing and execution
+5. [x] Wire satellite `main.go` to use `LatticeLink`
+6. [x] Wire server `main.go` to handle `LatticeLink` + task routing
+7. [x] Update WebSocket JSON conversion (`entityToJSON`)
+8. [x] UI task lifecycle display
+9. [x] Ground stations as entities on globe
+10. [x] Remove old proto messages and `SatelliteLink` RPC
 
 ### Part B: Pass Windows & Scheduling
-11. [ ] `server/passes.go` — pass window calculator
-12. [ ] `server/stations.go` — ground station registry
-13. [ ] `server/scheduler.go` — antenna scheduler
-14. [ ] Command queuing with pass awareness
-15. [ ] Pass timeline UI component
+11. [x] `server/passes.go` — pass window calculator
+12. [x] `server/stations.go` — ground station registry
+13. [x] `server/scheduler.go` — antenna scheduler
+14. [x] Command queuing with pass awareness
+15. [x] Pass timeline UI component
 
 ### Part C: Containerization
-16. [ ] Dockerfiles (satellite + server)
-17. [ ] `docker-compose.yml`
-18. [ ] Kubernetes manifests (`deploy/k8s/`)
-19. [ ] GitHub Actions CI pipeline
+16. [x] Dockerfiles (satellite + server + web)
+17. [x] `docker-compose.yml`
+18. [x] Kubernetes manifests (`deploy/k8s/`)
+19. [x] GitHub Actions CI pipeline
 
 ### JD Coverage After Phase 3
 
@@ -503,3 +505,62 @@ This is table stakes for the role, and it's low effort to add.
 | File transfer (CFDP-like) | ⬜ Phase 4 |
 | Nix-based builds | ⬜ Stretch |
 | Observability / metrics | ⬜ Stretch |
+
+---
+
+## UI Improvements (Next Session)
+
+### Globe Earth Rendering — HIGH PRIORITY
+
+The current globe uses crude hand-drawn canvas polygons for continents. It looks
+amateurish compared to real Lattice which uses realistic dark satellite imagery
+with actual coastlines, country/region borders, and geographic labels.
+
+**Current (bad):**
+- Canvas-drawn blobs for continents (`Globe.jsx:53-66` — `createEarth()`)
+- Flat green-tinted polygons with no detail
+- No country borders, no coastlines, no labels
+- No terminator line (day/night boundary)
+
+**Target (match Lattice):**
+- Dark satellite imagery texture (NASA Blue Marble night or similar)
+- Visible coastlines with subtle border lines
+- Geographic labels (ocean names, major landmasses) — optional
+- Atmospheric glow at the horizon edge (terminator/limb)
+- Proper day/night shading with sun position
+
+**Implementation approach:**
+- [x] Replace canvas-drawn continents with improved high-res procedural texture
+  - 2048x1024 canvas (up from 1024x512) with refined continent polygons
+  - Enhanced grid lines (fine 10° + major equator/tropics/prime meridian)
+  - Coastline glow effect and darker ocean gradient
+- [x] Add atmospheric limb glow (brighter edge halo like Lattice screenshot)
+  - Custom Fresnel ShaderMaterial with additive blending on BackSide sphere
+- [x] Add terminator line (day/night boundary)
+  - Sun position computed from real UTC time (declination + hour angle)
+  - DirectionalLight tracks sun, MeshStandardMaterial responds to lighting
+  - Dark side visible via emissive + ambient; lit side bright from sun
+- [x] Orbit tracks should be color-coded (red=hostile, cyan=friendly like Lattice)
+- [x] Entity labels on the globe (station names, satellite ID near markers)
+
+### Globe Interaction & Camera — HIGH PRIORITY
+
+**Current (bad):**
+- Earth auto-rotates constantly — annoying, can't study a region
+- No way to track the satellite (camera doesn't follow it)
+- No sun/lighting — no day/night on the earth surface
+
+**Target:**
+- [x] Remove auto-rotate as default. Two camera modes:
+  1. **Track satellite** — camera smoothly lerps to keep satellite centered
+  2. **Free look** — user drags to rotate, earth stays where you put it.
+     Auto-rotate removed entirely.
+- [x] Sun visualization and day/night shading:
+  - Sun direction computed from UTC time (declination + hour angle)
+  - `THREE.DirectionalLight` positioned at sun, updated each frame
+  - Earth uses `MeshStandardMaterial` with ACES filmic tone mapping
+  - Dark side dim via emissive + ambient light; lit side bright from sun
+  - Terminator visible as the natural shadow edge
+- [x] Camera mode toggle in the globe overlay (top-left):
+  - `[TRACK]` / `[FREE]` button styled as Lattice badge
+  - When tracking, smooth lerp camera to keep satellite centered

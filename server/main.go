@@ -14,7 +14,6 @@ import (
 
 	Lattice "github.com/anduril/lattice-sdk-go/v5"
 	"google.golang.org/grpc"
-	"google.golang.org/protobuf/types/known/timestamppb"
 	"nhooyr.io/websocket"
 
 	pb "satc2-sim/proto"
@@ -43,12 +42,6 @@ type groundServer struct {
 	pendingTasks []*pb.LatticeTaskRequest
 	taskCond     *sync.Cond
 
-	// Legacy support
-	latestReport  *pb.TelemetryReport
-	pendingCmds   []*pb.Command
-	cmdCond       *sync.Cond
-	cmdResponseCh map[string]chan *pb.CommandResponse
-
 	// Pass window state
 	stations  *StationRegistry
 	scheduler *Scheduler
@@ -59,9 +52,7 @@ func newGroundServer() *groundServer {
 		wsClients:     make(map[*websocket.Conn]bool),
 		entities:      make(map[string]*Lattice.Entity),
 		tasks:         make(map[string]*taskRecord),
-		cmdResponseCh: make(map[string]chan *pb.CommandResponse),
 	}
-	gs.cmdCond = sync.NewCond(&gs.mu)
 	gs.taskCond = sync.NewCond(&gs.mu)
 	gs.stations = NewStationRegistry()
 	gs.scheduler = NewScheduler(gs.stations)
@@ -320,124 +311,6 @@ func (g *groundServer) ReportTaskStatus(_ context.Context, status *pb.LatticeTas
 	g.broadcast(wsMsg)
 
 	return status, nil
-}
-
-// --- gRPC: Legacy SatelliteLink (kept for backward compatibility) ---
-
-func (g *groundServer) SatelliteLink(stream pb.SatC2Service_SatelliteLinkServer) error {
-	satID := ""
-
-	go func() {
-		for {
-			g.mu.Lock()
-			for len(g.pendingCmds) == 0 {
-				g.cmdCond.Wait()
-			}
-			cmds := g.pendingCmds
-			g.pendingCmds = nil
-			g.mu.Unlock()
-
-			for _, cmd := range cmds {
-				if err := stream.Send(cmd); err != nil {
-					log.Printf("error sending command to satellite: %v", err)
-					return
-				}
-				log.Printf("→ sent command %s to %s", cmd.CommandId, cmd.SatelliteId)
-			}
-		}
-	}()
-
-	for {
-		report, err := stream.Recv()
-		if err == io.EOF {
-			log.Printf("satellite %s disconnected", satID)
-			return nil
-		}
-		if err != nil {
-			log.Printf("satellite link recv error: %v", err)
-			return err
-		}
-
-		satID = report.SatelliteId
-		g.mu.Lock()
-		g.latestReport = report
-		g.mu.Unlock()
-
-		data, _ := json.Marshal(protoToJSON(report))
-		g.broadcast(data)
-	}
-}
-
-func protoToJSON(r *pb.TelemetryReport) telemetryJSON {
-	t := telemetryJSON{
-		SatelliteID: r.SatelliteId,
-		Timestamp:   r.Timestamp.AsTime().UTC().Format(time.RFC3339),
-		InEclipse:   r.InEclipse,
-	}
-	switch r.PowerMode {
-	case pb.PowerMode_POWER_NORMAL:
-		t.PowerMode = "NORMAL"
-	case pb.PowerMode_POWER_LOW_POWER:
-		t.PowerMode = "LOW_POWER"
-	case pb.PowerMode_POWER_SAFE:
-		t.PowerMode = "SAFE"
-	}
-	if r.Battery != nil {
-		t.Battery = batteryJSON{r.Battery.ChargePercent, r.Battery.Voltage, r.Battery.CurrentAmps}
-	}
-	if r.Temperature != nil {
-		t.Temperature = tempJSON{r.Temperature.SolarPanelCelsius, r.Temperature.BatteryCelsius, r.Temperature.CpuCelsius}
-	}
-	if r.Pointing != nil {
-		t.Pointing = coordJSON{r.Pointing.X, r.Pointing.Y, r.Pointing.Z}
-	}
-	if r.OrbitPosition != nil {
-		t.Orbit = coordJSON{r.OrbitPosition.X, r.OrbitPosition.Y, r.OrbitPosition.Z}
-	}
-	if r.System != nil {
-		t.System = sysstatJSON{r.System.CpuUsagePercent, r.System.MemUsagePercent, r.System.UptimeSeconds}
-	}
-	if r.GeoPosition != nil {
-		t.Geo = geoJSON{r.GeoPosition.LatitudeDeg, r.GeoPosition.LongitudeDeg, r.GeoPosition.AltitudeKm}
-	}
-	if r.Payload != nil {
-		t.Payload = payloadJSON{r.Payload.ImageBufferUsed, r.Payload.ImageBufferCapacity}
-	}
-	return t
-}
-
-// --- gRPC: StreamTelemetry (legacy) ---
-
-func (g *groundServer) StreamTelemetry(req *pb.TelemetryRequest, stream pb.SatC2Service_StreamTelemetryServer) error {
-	log.Printf("telemetry subscriber connected for %s", req.SatelliteId)
-	for {
-		g.mu.Lock()
-		report := g.latestReport
-		g.mu.Unlock()
-
-		if report != nil && report.SatelliteId == req.SatelliteId {
-			if err := stream.Send(report); err != nil {
-				return err
-			}
-		}
-		time.Sleep(2 * time.Second)
-	}
-}
-
-// --- gRPC: SendCommand (legacy) ---
-
-func (g *groundServer) SendCommand(_ context.Context, cmd *pb.Command) (*pb.CommandResponse, error) {
-	log.Printf("command %s → satellite %s (queued)", cmd.CommandId, cmd.SatelliteId)
-
-	g.mu.Lock()
-	g.pendingCmds = append(g.pendingCmds, cmd)
-	g.cmdCond.Signal()
-	g.mu.Unlock()
-
-	return &pb.CommandResponse{
-		CommandId: cmd.CommandId,
-		Success:   true,
-	}, nil
 }
 
 // --- WebSocket ---
@@ -725,5 +598,3 @@ func main() {
 	}
 }
 
-// Keep timestamppb import used
-var _ = timestamppb.Now
