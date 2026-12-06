@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: satc2
+  labels:
+    app.kubernetes.io/part-of: satc2-sim

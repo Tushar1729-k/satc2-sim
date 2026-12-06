@@ -3,7 +3,9 @@ import Globe from './Globe'
 import './App.css'
 
 function useTelemetry() {
-  const [data, setData] = useState(null)
+  const [telemetry, setTelemetry] = useState(null)
+  const [tasks, setTasks] = useState({})
+  const [passes, setPasses] = useState(null)
   const [connected, setConnected] = useState(false)
   const wsRef = useRef(null)
 
@@ -19,7 +21,17 @@ function useTelemetry() {
       }
       ws.onmessage = (e) => {
         try {
-          setData(JSON.parse(e.data))
+          const msg = JSON.parse(e.data)
+          if (msg.type === 'task_status') {
+            setTasks(prev => ({
+              ...prev,
+              [msg.task_id]: { ...prev[msg.task_id], ...msg },
+            }))
+          } else if (msg.type === 'pass_schedule') {
+            setPasses(msg)
+          } else {
+            setTelemetry(msg)
+          }
         } catch {}
       }
     }
@@ -27,7 +39,7 @@ function useTelemetry() {
     return () => wsRef.current?.close()
   }, [])
 
-  return { data, connected }
+  return { telemetry, tasks, passes, connected }
 }
 
 function getBarColor(value) {
@@ -187,10 +199,14 @@ function Terminal({ onCommand, telemetryData }) {
         body: JSON.stringify({ ...parsed, satellite_id: 'SAT-001' }),
       })
       const result = await res.json()
-      addOutput([{
+      const lines = [{
         type: result.success ? 'success' : 'error',
-        text: `${result.command_id}: ${result.success ? 'ACK' : 'NACK'}`,
-      }])
+        text: `${result.task_id || result.command_id}: ${result.status || (result.success ? 'ACK' : 'NACK')}`,
+      }]
+      if (result.queued) {
+        lines.push({ type: 'info', text: `Queued — next pass via ${result.next_pass} in ${result.time_to_pass}` })
+      }
+      addOutput(lines)
     } catch (err) {
       addOutput([{ type: 'error', text: `Failed: ${err.message}` }])
     }
@@ -263,10 +279,119 @@ function Terminal({ onCommand, telemetryData }) {
   )
 }
 
+function formatDuration(seconds) {
+  if (seconds < 60) return `${Math.round(seconds)}s`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`
+  return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
+}
+
+function TaskPanel({ tasks }) {
+  const taskList = Object.values(tasks).sort((a, b) => (b.task_id || '').localeCompare(a.task_id || ''))
+
+  const statusColor = (status) => {
+    switch (status) {
+      case 'COMPLETED': return 'var(--accent-green)'
+      case 'FAILED': return 'var(--accent-red)'
+      case 'SENT': case 'IN_PROGRESS': return 'var(--accent-cyan)'
+      case 'QUEUED': return 'var(--accent-amber)'
+      default: return 'rgba(255,255,255,0.4)'
+    }
+  }
+
+  if (taskList.length === 0) {
+    return <div style={{ color: 'var(--text-dim)', fontStyle: 'italic', fontSize: 11 }}>No tasks yet. Send a command to create one.</div>
+  }
+
+  return (
+    <div className="task-list">
+      {taskList.map(t => (
+        <div key={t.task_id} className="task-item">
+          <div className="task-header">
+            <span className="task-id">{t.task_id}</span>
+            <span className="task-status" style={{ color: statusColor(t.status), borderColor: statusColor(t.status) }}>
+              {t.status}
+            </span>
+          </div>
+          {t.action && <div className="task-action">{t.action}</div>}
+          {t.message && <div className="task-message">{t.message}</div>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PassTimeline({ passes }) {
+  if (!passes || !passes.passes || passes.passes.length === 0) {
+    return (
+      <div style={{ fontSize: 11 }}>
+        <div style={{ color: 'var(--text-dim)', fontStyle: 'italic', marginBottom: 8 }}>
+          Waiting for pass data...
+        </div>
+        {passes && (
+          <div className="pass-state">
+            <span className={`pass-indicator ${passes.in_pass ? 'active' : 'waiting'}`}>
+              {passes.in_pass ? 'IN PASS' : 'NO PASS'}
+            </span>
+            {passes.next_station && (
+              <span style={{ color: 'var(--text-dim)', fontSize: 10 }}>
+                Next: {passes.next_station} in {formatDuration(passes.time_to_next_seconds || 0)}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const now = Date.now()
+
+  return (
+    <div className="pass-timeline">
+      <div className="pass-state">
+        <span className={`pass-indicator ${passes.in_pass ? 'active' : 'waiting'}`}>
+          {passes.in_pass ? 'IN PASS' : 'NO PASS'}
+        </span>
+        {passes.active_station && (
+          <span style={{ color: 'var(--accent-green)', fontSize: 10, fontWeight: 600 }}>
+            {passes.active_station}
+          </span>
+        )}
+        {!passes.in_pass && passes.next_station && (
+          <span style={{ color: 'var(--text-dim)', fontSize: 10 }}>
+            Next: {passes.next_station} in {formatDuration(passes.time_to_next_seconds || 0)}
+          </span>
+        )}
+      </div>
+      <div className="pass-list">
+        {passes.passes.slice(0, 8).map((p, i) => {
+          const start = new Date(p.start)
+          const end = new Date(p.end)
+          const isActive = now >= start.getTime() && now <= end.getTime()
+          const isPast = now > end.getTime()
+          return (
+            <div key={i} className={`pass-item ${isActive ? 'active' : ''} ${isPast ? 'past' : ''}`}>
+              <div className="pass-station">{p.station_name}</div>
+              <div className="pass-times">
+                {start.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })}
+                {' - '}
+                {end.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })}
+              </div>
+              <div className="pass-elev">
+                {p.max_elevation_deg?.toFixed(1)}°
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function App() {
-  const { data, connected } = useTelemetry()
+  const { telemetry: data, tasks, passes, connected } = useTelemetry()
   const [events, setEvents] = useState([])
   const [toast, setToast] = useState(null)
+  const [rightTab, setRightTab] = useState('events')
   const eventLogRef = useRef(null)
   useEffect(() => {
     if (!data) return
@@ -398,7 +523,7 @@ function App() {
 
         {/* Center: 3D Globe */}
         <div className="globe-panel">
-          <Globe telemetry={data} />
+          <Globe telemetry={data} passes={passes} />
           <div className="globe-overlay">
             <span className={`globe-badge ${inEclipse ? 'eclipse' : 'sunlit'}`}>
               {inEclipse ? 'ECLIPSE' : 'SUNLIT'}
@@ -406,29 +531,39 @@ function App() {
           </div>
         </div>
 
-        {/* Right: Event Log */}
+        {/* Right: Tabbed Panel (Events / Tasks / Passes) */}
         <div className="panel right-panel">
           <div className="panel-header">
-            <span className="panel-label">Event Log</span>
-            <span style={{ fontSize: 10, color: 'var(--text-dim)', fontFamily: "'JetBrains Mono', monospace" }}>
-              {events.length}
-            </span>
+            <div className="tab-bar">
+              <button className={`tab-btn ${rightTab === 'events' ? 'active' : ''}`} onClick={() => setRightTab('events')}>Events</button>
+              <button className={`tab-btn ${rightTab === 'tasks' ? 'active' : ''}`} onClick={() => setRightTab('tasks')}>Tasks</button>
+              <button className={`tab-btn ${rightTab === 'passes' ? 'active' : ''}`} onClick={() => setRightTab('passes')}>Passes</button>
+            </div>
+            {rightTab === 'events' && (
+              <span style={{ fontSize: 10, color: 'var(--text-dim)', fontFamily: "'JetBrains Mono', monospace" }}>
+                {events.length}
+              </span>
+            )}
           </div>
           <div className="panel-body" ref={eventLogRef}>
-            <div className="event-log">
-              {events.map((e, i) => (
-                <div key={i} className="event-entry">
-                  <span className="event-time">{e.time}</span>
-                  <span className={`event-type ${e.type}`}>{e.type.toUpperCase()}</span>
-                  <span className="event-msg">{e.msg}</span>
-                </div>
-              ))}
-              {events.length === 0 && (
-                <div style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>
-                  Waiting for telemetry...
-                </div>
-              )}
-            </div>
+            {rightTab === 'events' && (
+              <div className="event-log">
+                {events.map((e, i) => (
+                  <div key={i} className="event-entry">
+                    <span className="event-time">{e.time}</span>
+                    <span className={`event-type ${e.type}`}>{e.type.toUpperCase()}</span>
+                    <span className="event-msg">{e.msg}</span>
+                  </div>
+                ))}
+                {events.length === 0 && (
+                  <div style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>
+                    Waiting for telemetry...
+                  </div>
+                )}
+              </div>
+            )}
+            {rightTab === 'tasks' && <TaskPanel tasks={tasks} />}
+            {rightTab === 'passes' && <PassTimeline passes={passes} />}
           </div>
         </div>
 
