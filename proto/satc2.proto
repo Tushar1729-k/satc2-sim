@@ -26,6 +26,23 @@ message ThreeDCoordinate {
   double z = 3;
 }
 
+message GeoPosition {
+  double latitude_deg = 1;
+  double longitude_deg = 2;
+  double altitude_km = 3;
+}
+
+enum PowerMode {
+  POWER_NORMAL = 0;
+  POWER_LOW_POWER = 1;
+  POWER_SAFE = 2;
+}
+
+message PayloadStatus {
+  int32 image_buffer_used = 1;
+  int32 image_buffer_capacity = 2;
+}
+
 message SystemStats {
   float cpu_usage_percent = 1;
   float mem_usage_percent = 2;
@@ -40,6 +57,10 @@ message TelemetryReport {
   ThreeDCoordinate orbit_position = 5;
   SystemStats system = 6;
   google.protobuf.Timestamp timestamp = 7;
+  GeoPosition geo_position = 8;
+  PowerMode power_mode = 9;
+  bool in_eclipse = 10;
+  PayloadStatus payload = 11;
 }
 
 // --- Commands ---
@@ -51,11 +72,6 @@ message CaptureImageCommand {
 }
 
 message SetPowerModeCommand {
-  enum PowerMode {
-    NORMAL = 0;
-    LOW_POWER = 1;
-    SAFE = 2;
-  }
   PowerMode mode = 1;
 }
 
@@ -86,6 +102,10 @@ message TelemetryRequest {
 }
 
 service SatC2Service {
+  // Browser subscribes to telemetry stream
   rpc StreamTelemetry(TelemetryRequest) returns (stream TelemetryReport);
+  // HTTP-forwarded command (for browser → satellite via server)
   rpc SendCommand(Command) returns (CommandResponse);
+  // Satellite ↔ Ground bidirectional link: satellite pushes telemetry, ground pushes commands
+  rpc SatelliteLink(stream TelemetryReport) returns (stream Command);
 }

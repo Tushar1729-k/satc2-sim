@@ -21,14 +21,19 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	SatC2Service_StreamTelemetry_FullMethodName = "/satc2.SatC2Service/StreamTelemetry"
 	SatC2Service_SendCommand_FullMethodName     = "/satc2.SatC2Service/SendCommand"
+	SatC2Service_SatelliteLink_FullMethodName   = "/satc2.SatC2Service/SatelliteLink"
 )
 
 // SatC2ServiceClient is the client API for SatC2Service service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SatC2ServiceClient interface {
+	// Browser subscribes to telemetry stream
 	StreamTelemetry(ctx context.Context, in *TelemetryRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TelemetryReport], error)
+	// HTTP-forwarded command (for browser → satellite via server)
 	SendCommand(ctx context.Context, in *Command, opts ...grpc.CallOption) (*CommandResponse, error)
+	// Satellite ↔ Ground bidirectional link: satellite pushes telemetry, ground pushes commands
+	SatelliteLink(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TelemetryReport, Command], error)
 }
 
 type satC2ServiceClient struct {
@@ -68,12 +73,29 @@ func (c *satC2ServiceClient) SendCommand(ctx context.Context, in *Command, opts 
 	return out, nil
 }
 
+func (c *satC2ServiceClient) SatelliteLink(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TelemetryReport, Command], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SatC2Service_ServiceDesc.Streams[1], SatC2Service_SatelliteLink_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[TelemetryReport, Command]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SatC2Service_SatelliteLinkClient = grpc.BidiStreamingClient[TelemetryReport, Command]
+
 // SatC2ServiceServer is the server API for SatC2Service service.
 // All implementations must embed UnimplementedSatC2ServiceServer
 // for forward compatibility.
 type SatC2ServiceServer interface {
+	// Browser subscribes to telemetry stream
 	StreamTelemetry(*TelemetryRequest, grpc.ServerStreamingServer[TelemetryReport]) error
+	// HTTP-forwarded command (for browser → satellite via server)
 	SendCommand(context.Context, *Command) (*CommandResponse, error)
+	// Satellite ↔ Ground bidirectional link: satellite pushes telemetry, ground pushes commands
+	SatelliteLink(grpc.BidiStreamingServer[TelemetryReport, Command]) error
 	mustEmbedUnimplementedSatC2ServiceServer()
 }
 
@@ -89,6 +111,9 @@ func (UnimplementedSatC2ServiceServer) StreamTelemetry(*TelemetryRequest, grpc.S
 }
 func (UnimplementedSatC2ServiceServer) SendCommand(context.Context, *Command) (*CommandResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendCommand not implemented")
+}
+func (UnimplementedSatC2ServiceServer) SatelliteLink(grpc.BidiStreamingServer[TelemetryReport, Command]) error {
+	return status.Error(codes.Unimplemented, "method SatelliteLink not implemented")
 }
 func (UnimplementedSatC2ServiceServer) mustEmbedUnimplementedSatC2ServiceServer() {}
 func (UnimplementedSatC2ServiceServer) testEmbeddedByValue()                      {}
@@ -140,6 +165,13 @@ func _SatC2Service_SendCommand_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SatC2Service_SatelliteLink_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(SatC2ServiceServer).SatelliteLink(&grpc.GenericServerStream[TelemetryReport, Command]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SatC2Service_SatelliteLinkServer = grpc.BidiStreamingServer[TelemetryReport, Command]
+
 // SatC2Service_ServiceDesc is the grpc.ServiceDesc for SatC2Service service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -157,6 +189,12 @@ var SatC2Service_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "StreamTelemetry",
 			Handler:       _SatC2Service_StreamTelemetry_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "SatelliteLink",
+			Handler:       _SatC2Service_SatelliteLink_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "proto/satc2.proto",

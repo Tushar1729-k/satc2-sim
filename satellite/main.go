@@ -5,17 +5,176 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"sync"
 	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "satc2-sim/proto"
 )
 
-const satelliteID = "SAT-001"
+const (
+	satelliteID = "SAT-001"
+	tickRate    = 2 * time.Second
+	// Simulation runs at 10x real time: 1 real second = 10 sim seconds.
+	timeAccel = 10.0
+)
+
+// Satellite ties together the orbit propagator, subsystems, and gRPC connection.
+type Satellite struct {
+	ID         string
+	Orbit      *OrbitPropagator
+	Subsystems *Subsystems
+
+	mu         sync.Mutex
+	lastECI    ECIPosition
+	lastGeo    GeoPosition
+	inEclipse  bool
+}
+
+func NewSatellite(id string, altKm, incDeg float64) *Satellite {
+	elements := DefaultLEOElements(altKm, incDeg)
+	return &Satellite{
+		ID:         id,
+		Orbit:      NewOrbitPropagator(elements),
+		Subsystems: NewSubsystems(),
+	}
+}
+
+// Tick advances the simulation by one step.
+func (sat *Satellite) Tick() {
+	dt := tickRate.Seconds() * timeAccel
+
+	eci, geo := sat.Orbit.Tick(dt)
+	eclipse := sat.Orbit.InEclipse(eci)
+
+	sat.mu.Lock()
+	sat.lastECI = eci
+	sat.lastGeo = geo
+	sat.inEclipse = eclipse
+	sat.mu.Unlock()
+
+	sat.Subsystems.Tick(dt, eclipse)
+}
+
+// BuildTelemetry creates a protobuf TelemetryReport from current state.
+func (sat *Satellite) BuildTelemetry() *pb.TelemetryReport {
+	sat.mu.Lock()
+	eci := sat.lastECI
+	geo := sat.lastGeo
+	eclipse := sat.inEclipse
+	sat.mu.Unlock()
+
+	snap := sat.Subsystems.Snapshot()
+
+	var protoMode pb.PowerMode
+	switch snap.PowerMode {
+	case PowerNormal:
+		protoMode = pb.PowerMode_POWER_NORMAL
+	case PowerLowPower:
+		protoMode = pb.PowerMode_POWER_LOW_POWER
+	case PowerSafe:
+		protoMode = pb.PowerMode_POWER_SAFE
+	}
+
+	return &pb.TelemetryReport{
+		SatelliteId: sat.ID,
+		Battery: &pb.Battery{
+			ChargePercent: float32(snap.BatteryChargePct),
+			Voltage:       snap.BatteryVoltage,
+			CurrentAmps:   (100 - snap.BatteryChargePct) * 0.05, // derived
+		},
+		Temperature: &pb.Temperature{
+			SolarPanelCelsius: float32(snap.SolarPanelTemp),
+			BatteryCelsius:    float32(snap.BatteryTemp),
+			CpuCelsius:        float32(snap.CPUTemp),
+		},
+		OrbitPosition: &pb.ThreeDCoordinate{
+			X: eci.X,
+			Y: eci.Y,
+			Z: eci.Z,
+		},
+		GeoPosition: &pb.GeoPosition{
+			LatitudeDeg:  geo.LatDeg,
+			LongitudeDeg: geo.LonDeg,
+			AltitudeKm:   geo.AltKm,
+		},
+		Pointing: &pb.ThreeDCoordinate{
+			X: 0, Y: 0, Z: -1, // nadir pointing
+		},
+		System: &pb.SystemStats{
+			CpuUsagePercent: float32(snap.CPUUsagePct),
+			MemUsagePercent: float32(snap.MemUsagePct),
+			UptimeSeconds:   snap.UptimeSec,
+		},
+		PowerMode: protoMode,
+		InEclipse: eclipse,
+		Payload: &pb.PayloadStatus{
+			ImageBufferUsed:     int32(snap.ImageBufferUsed),
+			ImageBufferCapacity: int32(snap.ImageBufferCap),
+		},
+		Timestamp: timestamppb.Now(),
+	}
+}
+
+// HandleCommand processes a command and mutates satellite state.
+func (sat *Satellite) HandleCommand(cmd *pb.Command) *pb.CommandResponse {
+	resp := &pb.CommandResponse{CommandId: cmd.CommandId, Success: true}
+
+	switch p := cmd.Payload.(type) {
+	case *pb.Command_CaptureImage:
+		img, err := sat.Subsystems.CaptureImage(
+			p.CaptureImage.CameraId,
+			p.CaptureImage.ResolutionX,
+			p.CaptureImage.ResolutionY,
+		)
+		if err != nil {
+			resp.Success = false
+			resp.ErrorMessage = err.Error()
+			log.Printf("[%s] capture_image FAILED: %v", sat.ID, err)
+		} else {
+			log.Printf("[%s] captured image: camera=%s size=%dKB buffer=%d/%d",
+				sat.ID, img.CameraID, img.SizeKB,
+				len(sat.Subsystems.ImageBuffer), sat.Subsystems.BufferCapacity)
+		}
+
+	case *pb.Command_SetPowerMode:
+		var mode PowerMode
+		switch p.SetPowerMode.Mode {
+		case pb.PowerMode_POWER_NORMAL:
+			mode = PowerNormal
+		case pb.PowerMode_POWER_LOW_POWER:
+			mode = PowerLowPower
+		case pb.PowerMode_POWER_SAFE:
+			mode = PowerSafe
+		}
+		if err := sat.Subsystems.SetPowerMode(mode); err != nil {
+			resp.Success = false
+			resp.ErrorMessage = err.Error()
+			log.Printf("[%s] set_power_mode FAILED: %v", sat.ID, err)
+		} else {
+			log.Printf("[%s] power mode → %s", sat.ID, mode)
+		}
+
+	case *pb.Command_AdjustTrajectory:
+		d := p.AdjustTrajectory.Delta
+		sat.Orbit.ApplyDeltaV(d.X, d.Y, d.Z)
+		log.Printf("[%s] trajectory adjusted: Δv=(%.3f, %.3f, %.3f) km/s → new period=%.1fs",
+			sat.ID, d.X, d.Y, d.Z, sat.Orbit.Period)
+
+	default:
+		resp.Success = false
+		resp.ErrorMessage = "unknown command type"
+	}
+
+	return resp
+}
 
 func main() {
+	sat := NewSatellite(satelliteID, 550, 51.6) // ISS-like orbit
+
 	conn, err := grpc.Dial("localhost:50051", grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		log.Fatalf("failed to connect: %v", err)
@@ -24,61 +183,65 @@ func main() {
 
 	client := pb.NewSatC2ServiceClient(conn)
 
-	// Start receiving telemetry in a goroutine
-	go receiveTelemetry(client)
+	log.Printf("[%s] satellite simulator started (alt=550km, inc=51.6°, period=%.0fs, accel=%gx)",
+		sat.ID, sat.Orbit.Period, timeAccel)
 
-	// Send a test command after 5 seconds
-	time.Sleep(5 * time.Second)
-	sendTestCommand(client)
-
-	// Keep running
-	select {}
-}
-
-func receiveTelemetry(client pb.SatC2ServiceClient) {
-	stream, err := client.StreamTelemetry(context.Background(), &pb.TelemetryRequest{
-		SatelliteId: satelliteID,
-	})
+	// Open bidirectional SatelliteLink
+	stream, err := client.SatelliteLink(context.Background())
 	if err != nil {
-		log.Fatalf("failed to open telemetry stream: %v", err)
+		log.Fatalf("failed to open SatelliteLink: %v", err)
 	}
 
-	for {
-		report, err := stream.Recv()
-		if err == io.EOF {
-			log.Println("telemetry stream ended")
-			return
-		}
-		if err != nil {
-			log.Fatalf("telemetry recv error: %v", err)
+	// Receive commands from ground in background
+	go receiveCommands(stream, sat)
+
+	// Main simulation loop: tick + push telemetry
+	ticker := time.NewTicker(tickRate)
+	defer ticker.Stop()
+	for range ticker.C {
+		sat.Tick()
+
+		report := sat.BuildTelemetry()
+		if err := stream.Send(report); err != nil {
+			log.Fatalf("failed to send telemetry: %v", err)
 		}
 
-		fmt.Printf("[%s] battery=%.1f%% temp_cpu=%.1f°C orbit=(%.0f, %.0f, %.0f)\n",
-			report.SatelliteId,
-			report.Battery.ChargePercent,
-			report.Temperature.CpuCelsius,
-			report.OrbitPosition.X,
-			report.OrbitPosition.Y,
-			report.OrbitPosition.Z,
+		snap := sat.Subsystems.Snapshot()
+		sat.mu.Lock()
+		geo := sat.lastGeo
+		eclipse := sat.inEclipse
+		sat.mu.Unlock()
+
+		eclipseStr := "☀"
+		if eclipse {
+			eclipseStr = "🌑"
+		}
+		fmt.Printf("[%s] %s lat=%+6.1f lon=%+7.1f alt=%.0fkm | bat=%.0f%% cpu_t=%.0f°C mode=%s | buf=%d/%d\n",
+			sat.ID, eclipseStr,
+			geo.LatDeg, geo.LonDeg, geo.AltKm,
+			snap.BatteryChargePct, snap.CPUTemp, snap.PowerMode,
+			snap.ImageBufferUsed, snap.ImageBufferCap,
 		)
 	}
 }
 
-func sendTestCommand(client pb.SatC2ServiceClient) {
-	resp, err := client.SendCommand(context.Background(), &pb.Command{
-		CommandId:   "CMD-001",
-		SatelliteId: satelliteID,
-		Payload: &pb.Command_CaptureImage{
-			CaptureImage: &pb.CaptureImageCommand{
-				CameraId:    "CAM-MAIN",
-				ResolutionX: 1920,
-				ResolutionY: 1080,
-			},
-		},
-	})
-	if err != nil {
-		log.Fatalf("command failed: %v", err)
-	}
+func receiveCommands(stream pb.SatC2Service_SatelliteLinkClient, sat *Satellite) {
+	for {
+		cmd, err := stream.Recv()
+		if err == io.EOF {
+			log.Println("command stream ended")
+			return
+		}
+		if err != nil {
+			log.Fatalf("command recv error: %v", err)
+		}
 
-	fmt.Printf("command %s: success=%v\n", resp.CommandId, resp.Success)
+		log.Printf("[%s] ← received command %s", sat.ID, cmd.CommandId)
+		resp := sat.HandleCommand(cmd)
+		if resp.Success {
+			log.Printf("[%s] command %s executed successfully", sat.ID, cmd.CommandId)
+		} else {
+			log.Printf("[%s] command %s failed: %s", sat.ID, cmd.CommandId, resp.ErrorMessage)
+		}
+	}
 }
