@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, phase3-lattice-integration]
+  pull_request:
+    branches: [main]
+
+jobs:
+  go-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: Build server
+        run: go build -mod=vendor ./server
+      - name: Build satellite
+        run: go build -mod=vendor ./satellite
+      - name: Vet
+        run: go vet -mod=vendor ./...
+
+  web-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [go-build, web-build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build server image
+        run: docker build -f Dockerfile.server -t satc2-sim/server:ci .
+      - name: Build satellite image
+        run: docker build -f Dockerfile.satellite -t satc2-sim/satellite:ci .
+      - name: Build web image
+        run: docker build -f Dockerfile.web -t satc2-sim/web:ci .

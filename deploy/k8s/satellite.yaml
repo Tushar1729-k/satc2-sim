@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: satellite
+  namespace: satc2
+  labels:
+    app: satellite
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: satellite
+  template:
+    metadata:
+      labels:
+        app: satellite
+    spec:
+      containers:
+        - name: satellite
+          image: satc2-sim/satellite:latest
+          env:
+            - name: GROUND_SERVER
+              value: server.satc2.svc.cluster.local:50051
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi

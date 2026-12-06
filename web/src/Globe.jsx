@@ -138,15 +138,17 @@ function createOrbitTrail() {
   return line
 }
 
-function createGroundStations() {
-  const stations = [
-    { name: 'Schriever', lat: 38.8, lon: -104.5 },
-    { name: 'Guam', lat: 13.4, lon: 144.8 },
-    { name: 'Thule', lat: 76.5, lon: -68.7 },
-  ]
+const DEFAULT_STATIONS = [
+  { name: 'Schriever', lat: 38.8, lon: -104.5 },
+  { name: 'Guam', lat: 13.4, lon: 144.8 },
+  { name: 'Thule', lat: 76.5, lon: -68.7 },
+]
+
+function createGroundStations(stations) {
+  const list = stations || DEFAULT_STATIONS
 
   const group = new THREE.Group()
-  stations.forEach(s => {
+  list.forEach(s => {
     const pos = latLonToVec3(s.lat, s.lon, 0)
     const dot = new THREE.Mesh(
       new THREE.SphereGeometry(0.006, 8, 8),
@@ -155,7 +157,6 @@ function createGroundStations() {
     dot.position.copy(pos)
     group.add(dot)
 
-    // Small ring around ground station
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.008, 0.012, 16),
       new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
@@ -167,7 +168,21 @@ function createGroundStations() {
   return group
 }
 
-export default function Globe({ telemetry }) {
+function createPassLine() {
+  const geo = new THREE.BufferGeometry()
+  const positions = new Float32Array(2 * 3)
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  const mat = new THREE.LineBasicMaterial({
+    color: 0x10b981,
+    transparent: true,
+    opacity: 0.6,
+  })
+  const line = new THREE.Line(geo, mat)
+  line.visible = false
+  return line
+}
+
+export default function Globe({ telemetry, passes }) {
   const containerRef = useRef(null)
   const sceneRef = useRef(null)
 
@@ -199,7 +214,11 @@ export default function Globe({ telemetry }) {
     const orbitTrail = createOrbitTrail()
     scene.add(orbitTrail)
 
-    scene.add(createGroundStations())
+    const gsGroup = createGroundStations()
+    scene.add(gsGroup)
+
+    const passLine = createPassLine()
+    scene.add(passLine)
 
     // Starfield
     const starGeo = new THREE.BufferGeometry()
@@ -215,7 +234,7 @@ export default function Globe({ telemetry }) {
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3))
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.015, transparent: true, opacity: 0.6 })))
 
-    sceneRef.current = { scene, camera, renderer, earth, satellite, orbitTrail }
+    sceneRef.current = { scene, camera, renderer, earth, satellite, orbitTrail, passLine, gsGroup }
 
     // Mouse drag rotation
     let isDragging = false
@@ -308,6 +327,34 @@ export default function Globe({ telemetry }) {
     posAttr.needsUpdate = true
     orbitTrail.geometry.setDrawRange(0, Math.min(trail.count, trail.maxPoints))
   }, [telemetry])
+
+  // Update pass line when in an active pass
+  useEffect(() => {
+    if (!sceneRef.current || !passes || !telemetry) return
+
+    const { passLine, satellite } = sceneRef.current
+    const geo = telemetry.geo_position
+    if (!geo) return
+
+    if (passes.in_pass && passes.active_station) {
+      const station = DEFAULT_STATIONS.find(s => passes.active_station.includes(s.name))
+      if (station) {
+        const gsPos = latLonToVec3(station.lat, station.lon, 0)
+        const satPos = satellite.position
+        const posAttr = passLine.geometry.getAttribute('position')
+        posAttr.array[0] = gsPos.x
+        posAttr.array[1] = gsPos.y
+        posAttr.array[2] = gsPos.z
+        posAttr.array[3] = satPos.x
+        posAttr.array[4] = satPos.y
+        posAttr.array[5] = satPos.z
+        posAttr.needsUpdate = true
+        passLine.visible = true
+      }
+    } else {
+      passLine.visible = false
+    }
+  }, [passes, telemetry])
 
   return <div ref={containerRef} className="globe-container" />
 }

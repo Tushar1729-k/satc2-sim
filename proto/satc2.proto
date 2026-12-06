@@ -95,6 +95,30 @@ message CommandResponse {
   string error_message = 3;
 }
 
+// --- Lattice SDK Integration ---
+
+// Entity published by satellite, carrying Lattice SDK Entity as JSON.
+message LatticeEntityUpdate {
+  string entity_id = 1;
+  bytes  entity_json = 2;  // JSON-serialized Lattice.Entity
+  google.protobuf.Timestamp timestamp = 3;
+}
+
+// Task sent from ground to satellite, carrying Lattice SDK Task as JSON.
+message LatticeTaskRequest {
+  string task_id = 1;
+  string action = 2;       // "execute", "cancel", "complete"
+  bytes  task_json = 3;    // JSON-serialized Lattice.Task
+}
+
+// Task status update from satellite back to ground.
+message LatticeTaskStatus {
+  string task_id = 1;
+  string status = 2;       // "EXECUTING", "DONE", "FAILED"
+  string message = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
 // --- Service ---
 
 message TelemetryRequest {
@@ -106,6 +130,10 @@ service SatC2Service {
   rpc StreamTelemetry(TelemetryRequest) returns (stream TelemetryReport);
   // HTTP-forwarded command (for browser → satellite via server)
   rpc SendCommand(Command) returns (CommandResponse);
-  // Satellite ↔ Ground bidirectional link: satellite pushes telemetry, ground pushes commands
+  // Satellite ↔ Ground bidirectional link (legacy)
   rpc SatelliteLink(stream TelemetryReport) returns (stream Command);
+  // Lattice SDK link: satellite streams entities, ground streams tasks
+  rpc LatticeLink(stream LatticeEntityUpdate) returns (stream LatticeTaskRequest);
+  // Satellite reports task execution status
+  rpc ReportTaskStatus(LatticeTaskStatus) returns (LatticeTaskStatus);
 }

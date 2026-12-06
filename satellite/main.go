@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"sync"
 	"time"
 
@@ -175,7 +176,12 @@ func (sat *Satellite) HandleCommand(cmd *pb.Command) *pb.CommandResponse {
 func main() {
 	sat := NewSatellite(satelliteID, 550, 51.6) // ISS-like orbit
 
-	conn, err := grpc.Dial("localhost:50051", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	groundAddr := "localhost:50051"
+	if env := os.Getenv("GROUND_SERVER"); env != "" {
+		groundAddr = env
+	}
+
+	conn, err := grpc.Dial(groundAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		log.Fatalf("failed to connect: %v", err)
 	}
@@ -186,24 +192,35 @@ func main() {
 	log.Printf("[%s] satellite simulator started (alt=550km, inc=51.6°, period=%.0fs, accel=%gx)",
 		sat.ID, sat.Orbit.Period, timeAccel)
 
-	// Open bidirectional SatelliteLink
-	stream, err := client.SatelliteLink(context.Background())
+	// Open bidirectional LatticeLink
+	stream, err := client.LatticeLink(context.Background())
 	if err != nil {
-		log.Fatalf("failed to open SatelliteLink: %v", err)
+		log.Fatalf("failed to open LatticeLink: %v", err)
 	}
 
-	// Receive commands from ground in background
-	go receiveCommands(stream, sat)
+	// Receive tasks from ground in background
+	go receiveTasks(stream, sat, client)
 
-	// Main simulation loop: tick + push telemetry
+	// Main simulation loop: tick + push entity updates
 	ticker := time.NewTicker(tickRate)
 	defer ticker.Stop()
 	for range ticker.C {
 		sat.Tick()
 
-		report := sat.BuildTelemetry()
-		if err := stream.Send(report); err != nil {
-			log.Fatalf("failed to send telemetry: %v", err)
+		entity := BuildLatticeEntity(sat)
+		entityJSON, err := SerializeEntity(entity)
+		if err != nil {
+			log.Printf("[%s] failed to serialize entity: %v", sat.ID, err)
+			continue
+		}
+
+		update := &pb.LatticeEntityUpdate{
+			EntityId:   sat.ID,
+			EntityJson: entityJSON,
+			Timestamp:  timestamppb.Now(),
+		}
+		if err := stream.Send(update); err != nil {
+			log.Fatalf("failed to send entity update: %v", err)
 		}
 
 		snap := sat.Subsystems.Snapshot()
@@ -225,23 +242,26 @@ func main() {
 	}
 }
 
-func receiveCommands(stream pb.SatC2Service_SatelliteLinkClient, sat *Satellite) {
+func receiveTasks(stream pb.SatC2Service_LatticeLinkClient, sat *Satellite, client pb.SatC2ServiceClient) {
 	for {
-		cmd, err := stream.Recv()
+		taskReq, err := stream.Recv()
 		if err == io.EOF {
-			log.Println("command stream ended")
+			log.Println("task stream ended")
 			return
 		}
 		if err != nil {
-			log.Fatalf("command recv error: %v", err)
+			log.Fatalf("task recv error: %v", err)
 		}
 
-		log.Printf("[%s] ← received command %s", sat.ID, cmd.CommandId)
-		resp := sat.HandleCommand(cmd)
-		if resp.Success {
-			log.Printf("[%s] command %s executed successfully", sat.ID, cmd.CommandId)
+		log.Printf("[%s] ← received task %s (action=%s)", sat.ID, taskReq.TaskId, taskReq.Action)
+		taskStatus := HandleLatticeTask(sat, taskReq)
+		taskStatus.Timestamp = timestamppb.Now()
+
+		resp, err := client.ReportTaskStatus(context.Background(), taskStatus)
+		if err != nil {
+			log.Printf("[%s] failed to report task status: %v", sat.ID, err)
 		} else {
-			log.Printf("[%s] command %s failed: %s", sat.ID, cmd.CommandId, resp.ErrorMessage)
+			log.Printf("[%s] task %s → %s (ack=%s)", sat.ID, taskReq.TaskId, taskStatus.Status, resp.Status)
 		}
 	}
 }

@@ -779,6 +779,138 @@
   background: rgba(0, 229, 255, 0.08);
 }
 
+/* Task Panel */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-item {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.task-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
+}
+
+.task-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.task-action {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.task-message {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--accent-amber);
+  margin-top: 2px;
+}
+
+/* Pass Timeline */
+.pass-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pass-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.pass-indicator {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+}
+
+.pass-indicator.active {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent-green);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.pass-indicator.waiting {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.pass-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pass-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 3px;
+  border-left: 2px solid rgba(255, 255, 255, 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+}
+
+.pass-item.active {
+  border-left-color: var(--accent-green);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.pass-item.past {
+  opacity: 0.4;
+}
+
+.pass-station {
+  flex: 1;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  font-size: 9px;
+}
+
+.pass-times {
+  color: var(--accent-cyan);
+  font-size: 9px;
+}
+
+.pass-elev {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 9px;
+  min-width: 32px;
+  text-align: right;
+}
+
 /* Terminal */
 .terminal {
   display: flex;
